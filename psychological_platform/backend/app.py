@@ -11,7 +11,8 @@ import eventlet
 
 from config import Config
 from models import db, User, Category, Question, Reply
-from encryption import init_encryption, encryption_service
+from encryption import init_encryption
+import encryption  # 导入模块以便访问更新后的全局变量
 
 # 初始化Flask应用
 app = Flask(__name__)
@@ -38,11 +39,40 @@ def missing_token_callback(error):
 def token_not_fresh_callback(jwt_header, jwt_payload):
     return jsonify({'error': 'Token需要刷新', 'msg': 'Token需要刷新'}), 401
 
-CORS(app, resources={r"/*": {"origins": "*"}})
+# CORS配置：允许所有来源（开发环境）
+CORS(app, resources={
+    r"/*": {
+        "origins": "*",
+        "methods": ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+        "allow_headers": ["Content-Type", "Authorization"]
+    }
+})
 socketio = SocketIO(app, cors_allowed_origins="*", async_mode='eventlet')
 
 # 初始化加密服务
-init_encryption(app.config['ENCRYPTION_KEY'])
+try:
+    encryption_key = app.config.get('ENCRYPTION_KEY')
+    if not encryption_key:
+        raise ValueError("ENCRYPTION_KEY未配置")
+    print(f"初始化加密服务，密钥长度: {len(encryption_key)}")
+    # init_encryption 会设置全局变量 encryption_service 并返回它
+    service = init_encryption(encryption_key)
+    # 从模块获取更新后的全局变量
+    encryption_service = encryption.encryption_service
+    # 验证加密服务已正确初始化
+    if encryption_service is None:
+        raise RuntimeError("加密服务初始化后仍为None")
+    # 再次测试确保正常工作
+    test_encrypted = encryption_service.encrypt("test")
+    test_decrypted = encryption_service.decrypt(test_encrypted)
+    if test_decrypted != "test":
+        raise ValueError("加密服务测试失败：加密解密不匹配")
+    print("加密服务初始化成功并已验证")
+except Exception as e:
+    print(f"加密服务初始化失败: {e}")
+    import traceback
+    traceback.print_exc()
+    raise
 
 # 存储在线教师连接
 online_teachers = {}
@@ -124,44 +154,77 @@ def get_categories():
 @jwt_required()
 def submit_question():
     """学生提交问题"""
-    # get_jwt_identity()返回字符串，需要转换为整数
-    current_user_id = int(get_jwt_identity())
-    claims = get_jwt()
-    
-    if claims.get('role') != 'student':
-        return jsonify({'error': '只有学生可以提交问题'}), 403
-    
-    data = request.get_json()
-    category_id = data.get('category_id')
-    content = data.get('content')
-    
-    if not category_id or not content:
-        return jsonify({'error': '分类和内容不能为空'}), 400
-    
-    if not Category.query.get(category_id):
-        return jsonify({'error': '分类不存在'}), 400
-    
-    # 加密内容
-    encrypted_content = encryption_service.encrypt(content)
-    
-    question = Question(
-        student_id=current_user_id,
-        category_id=category_id,
-        content_encrypted=encrypted_content,
-        status='pending'
-    )
-    
-    db.session.add(question)
-    db.session.commit()
-    
-    # 通过WebSocket通知所有在线教师
-    question_data = question.to_dict()
-    socketio.emit('new_question', question_data, room='teachers')
-    
-    return jsonify({
-        'message': '问题提交成功',
-        'question': question.to_dict()
-    }), 201
+    try:
+        # get_jwt_identity()返回字符串，需要转换为整数
+        current_user_id = int(get_jwt_identity())
+        claims = get_jwt()
+        
+        if claims.get('role') != 'student':
+            return jsonify({'error': '只有学生可以提交问题'}), 403
+        
+        data = request.get_json()
+        if not data:
+            return jsonify({'error': '请求体不能为空'}), 400
+        
+        category_id = data.get('category_id')
+        content = data.get('content')
+        
+        if not category_id or not content:
+            return jsonify({'error': '分类和内容不能为空'}), 400
+        
+        # 验证分类是否存在
+        category = Category.query.get(category_id)
+        if not category:
+            return jsonify({'error': '分类不存在'}), 400
+        
+        # 加密内容
+        try:
+            # 从模块获取加密服务（确保获取最新的实例）
+            enc_service = encryption.encryption_service
+            if enc_service is None:
+                print("错误：加密服务未初始化")
+                return jsonify({'error': '加密服务未初始化'}), 500
+            
+            print(f"开始加密内容，长度: {len(content)}")
+            encrypted_content = enc_service.encrypt(content)
+            print(f"加密成功，加密后长度: {len(encrypted_content) if encrypted_content else 0}")
+        except Exception as e:
+            print(f"加密失败: {e}")
+            import traceback
+            traceback.print_exc()
+            return jsonify({'error': '数据加密失败', 'detail': str(e)}), 500
+        
+        question = Question(
+            student_id=current_user_id,
+            category_id=category_id,
+            content_encrypted=encrypted_content,
+            status='pending'
+        )
+        
+        db.session.add(question)
+        db.session.commit()
+        
+        # 通过WebSocket通知所有在线教师
+        try:
+            question_data = question.to_dict()
+            socketio.emit('new_question', question_data, room='teachers')
+        except Exception as e:
+            print(f"WebSocket通知失败: {e}")
+            # WebSocket失败不影响问题提交
+        
+        return jsonify({
+            'message': '问题提交成功',
+            'question': question.to_dict()
+        }), 201
+        
+    except ValueError as e:
+        print(f"用户ID转换错误: {e}")
+        return jsonify({'error': '用户身份验证失败'}), 401
+    except Exception as e:
+        print(f"提交问题错误: {e}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': '服务器内部错误', 'detail': str(e)}), 500
 
 @app.route('/api/questions', methods=['GET'])
 @jwt_required()
@@ -213,13 +276,13 @@ def get_question(question_id):
         return jsonify({'error': '无权访问此问题'}), 403
     
     # 解密内容
-    decrypted_content = encryption_service.decrypt(question.content_encrypted)
+    decrypted_content = encryption.encryption_service.decrypt(question.content_encrypted)
     question_data = question.to_dict(include_content=True, decrypted_content=decrypted_content)
     
     # 获取回复
     replies_data = []
     for reply in question.replies:
-        decrypted_reply = encryption_service.decrypt(reply.content_encrypted)
+        decrypted_reply = encryption.encryption_service.decrypt(reply.content_encrypted)
         replies_data.append(reply.to_dict(include_content=True, decrypted_content=decrypted_reply))
     
     question_data['replies'] = replies_data
@@ -248,7 +311,7 @@ def submit_reply(question_id):
         return jsonify({'error': '回复内容不能为空'}), 400
     
     # 加密内容
-    encrypted_content = encryption_service.encrypt(content)
+    encrypted_content = encryption.encryption_service.encrypt(content)
     
     reply = Reply(
         question_id=question_id,
@@ -266,7 +329,7 @@ def submit_reply(question_id):
     
     # 通过WebSocket通知学生
     reply_data = reply.to_dict()
-    decrypted_reply = encryption_service.decrypt(reply.content_encrypted)
+    decrypted_reply = encryption.encryption_service.decrypt(reply.content_encrypted)
     reply_data['content'] = decrypted_reply
     
     socketio.emit('new_reply', {

@@ -324,18 +324,34 @@ async function handleSubmitQuestion(e) {
             })
         });
         
-        const data = await response.json();
+        let data;
+        try {
+            data = await response.json();
+        } catch (parseError) {
+            console.error('解析响应失败:', parseError);
+            alert('服务器响应格式错误，请检查后端服务');
+            return;
+        }
         
         if (response.ok) {
             showNotification('问题提交成功');
             document.getElementById('questionForm').reset();
             await loadQuestions();
         } else {
-            alert(data.error || '提交失败');
+            const errorMsg = data.error || data.detail || data.msg || '提交失败';
+            alert(errorMsg);
+            console.error('提交失败:', {
+                status: response.status,
+                data: data
+            });
         }
     } catch (error) {
         console.error('提交问题错误:', error);
-        alert('提交失败，请检查网络连接');
+        if (error.name === 'TypeError' && error.message.includes('fetch')) {
+            alert('无法连接到服务器，请检查：\n1. 后端服务是否运行在 http://localhost:5001\n2. 网络连接是否正常');
+        } else {
+            alert('提交失败：' + error.message);
+        }
     }
 }
 
