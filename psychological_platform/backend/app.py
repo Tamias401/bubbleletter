@@ -410,8 +410,20 @@ def submit_reply(question_id):
     current_user_id = int(get_jwt_identity())
     claims = get_jwt()
     
-    if claims.get('role') != 'teacher':
-        return jsonify({'error': '只有教师可以回复问题'}), 403
+    # 调试信息
+    print(f"教师回复请求 - 用户ID: {current_user_id}, 角色: {claims.get('role')}, 所有claims: {claims}")
+    
+    # 检查角色
+    user_role = claims.get('role')
+    if user_role != 'teacher':
+        # 如果JWT中没有role，尝试从数据库查询
+        user = User.query.get(current_user_id)
+        if user and user.role == 'teacher':
+            print(f"警告：JWT中缺少role字段，但从数据库查询到用户角色为teacher")
+            # 允许继续，但建议用户重新登录以更新token
+        else:
+            print(f"错误：用户{current_user_id}的角色是{user_role}，不是teacher")
+            return jsonify({'error': '只有教师可以回复问题', 'debug': {'user_role': user_role, 'user_id': current_user_id}}), 403
     
     question = Question.query.get_or_404(question_id)
     
