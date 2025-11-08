@@ -788,6 +788,49 @@ def init_database():
         db.session.add_all(categories)
         db.session.commit()
         print("数据库初始化完成，已创建默认分类")
+    
+    # 确保默认教师账号存在（如果不存在则创建）
+    import bcrypt
+    teacher = User.query.filter_by(username='teacher1').first()
+    if not teacher:
+        password_hash = bcrypt.hashpw('123456'.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+        teacher = User(
+            username='teacher1',
+            password_hash=password_hash,
+            role='teacher',
+            real_name='教师',
+            email='teacher@example.com'
+        )
+        db.session.add(teacher)
+        db.session.commit()
+        print("已创建默认教师账号: teacher1/123456")
+    else:
+        # 如果账号存在但密码不对，更新密码
+        if not bcrypt.checkpw('123456'.encode('utf-8'), teacher.password_hash.encode('utf-8')):
+            teacher.password_hash = bcrypt.hashpw('123456'.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+            db.session.commit()
+            print("已更新默认教师账号密码: teacher1/123456")
+    
+    # 确保默认学生账号存在（如果不存在则创建）
+    student = User.query.filter_by(username='student1').first()
+    if not student:
+        password_hash = bcrypt.hashpw('123456'.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+        student = User(
+            username='student1',
+            password_hash=password_hash,
+            role='student',
+            real_name='学生',
+            email='student@example.com'
+        )
+        db.session.add(student)
+        db.session.commit()
+        print("已创建默认学生账号: student1/123456")
+    else:
+        # 如果账号存在但密码不对，更新密码
+        if not bcrypt.checkpw('123456'.encode('utf-8'), student.password_hash.encode('utf-8')):
+            student.password_hash = bcrypt.hashpw('123456'.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+            db.session.commit()
+            print("已更新默认学生账号密码: student1/123456")
 
 # ==================== 启动应用 ====================
 
