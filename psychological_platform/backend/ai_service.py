@@ -66,14 +66,27 @@ class AIService:
             
             ai_reply = response.choices[0].message.content.strip()
             
+            print(f"AI原始回复（清理前）: {ai_reply[:200]}...")  # 打印前200字符用于调试
+            
+            # 如果回复为空，直接返回
+            if not ai_reply:
+                print("警告：AI返回的回复为空")
+                return None
+            
             # 清理AI回复：移除可能的思考过程标记
             import re
             
             # 移除XML标签和思考过程（包括redacted_reasoning）
+            original_length = len(ai_reply)
             ai_reply = re.sub(r'<think>.*?</think>', '', ai_reply, flags=re.DOTALL | re.IGNORECASE)
             ai_reply = re.sub(r'<reasoning>.*?</reasoning>', '', ai_reply, flags=re.DOTALL | re.IGNORECASE)
             ai_reply = re.sub(r'<think>.*?</think>', '', ai_reply, flags=re.DOTALL | re.IGNORECASE)
             ai_reply = re.sub(r'思考过程.*?：', '', ai_reply, flags=re.DOTALL)
+            
+            # 如果清理后内容大幅减少（超过50%），可能过度清理了，恢复原始内容
+            if len(ai_reply) < original_length * 0.5:
+                print(f"警告：清理后内容大幅减少（{len(ai_reply)}/{original_length}），可能过度清理，使用原始内容")
+                ai_reply = response.choices[0].message.content.strip()
             
             # 如果回复以"回复："或"答案："开头，移除这些前缀
             ai_reply = re.sub(r'^(回复|答案|最终回复|思考后的答案)[：:]', '', ai_reply, flags=re.MULTILINE).strip()
@@ -82,18 +95,30 @@ class AIService:
             # 如果包含明显的分隔符，只取最后一部分
             if '---' in ai_reply or '===' in ai_reply:
                 parts = re.split(r'[-=]{3,}', ai_reply)
-                ai_reply = parts[-1].strip() if parts else ai_reply
+                if parts and len(parts) > 1:
+                    ai_reply = parts[-1].strip()
             
-            # 如果回复包含多个段落，找到最长的段落（通常是最终回复）
+            # 如果回复包含多个段落，找到最合适的段落
             if '\n\n' in ai_reply:
                 paragraphs = [p.strip() for p in ai_reply.split('\n\n') if p.strip()]
                 if paragraphs:
                     # 优先选择长度适中的段落（100-300字符），如果没有则选最长的
                     suitable = [p for p in paragraphs if 100 <= len(p) <= 300]
-                    ai_reply = suitable[0] if suitable else max(paragraphs, key=len)
+                    if suitable:
+                        ai_reply = suitable[0]
+                    else:
+                        # 如果没有合适的，选择最长的段落
+                        ai_reply = max(paragraphs, key=len)
             
             # 最终清理：移除首尾空白和多余的换行
             ai_reply = re.sub(r'\n{3,}', '\n\n', ai_reply).strip()
+            
+            # 如果清理后为空，返回None
+            if not ai_reply:
+                print("警告：清理后回复为空")
+                return None
+            
+            print(f"AI清理后回复（长度: {len(ai_reply)}）: {ai_reply[:200]}...")
             
             return ai_reply
         except Exception as e:

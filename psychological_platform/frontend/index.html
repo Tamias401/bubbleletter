@@ -492,21 +492,110 @@
       }, 500);
     });
 
-    document.getElementById('teacher-entry').addEventListener('click', () => {
-      document.getElementById('entry-page').classList.add('opacity-0');
-      setTimeout(() => {
-        document.getElementById('entry-page').classList.add('hidden');
-        document.getElementById('teacher-page').classList.remove('hidden');
-        setTimeout(() => {
-          document.getElementById('teacher-page').classList.add('opacity-100');
-          // 加载教师端数据
-          if (currentToken) {
-            loadTeacherData();
-          } else {
-            showFeedback('请先登录', 'warning');
+    // 教师端入口 - 自动使用教师账号登录
+    document.getElementById('teacher-entry').addEventListener('click', async () => {
+      try {
+        // 先尝试使用教师账号登录（如果已登录且是学生账号，则重新登录）
+        showFeedback('正在切换到教师模式...', 'success');
+        
+        // 尝试使用默认教师账号登录
+        const teacherLoginResponse = await fetch(`${API_BASE_URL}/login`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            username: 'teacher1',
+            password: '123456'
+          })
+        });
+        
+        if (teacherLoginResponse.ok) {
+          const loginData = await teacherLoginResponse.json();
+          currentToken = loginData.access_token;
+          localStorage.setItem('token', currentToken);
+          console.log('教师账号登录成功:', loginData.user);
+          
+          // 重新初始化WebSocket
+          if (socket) {
+            socket.disconnect();
           }
-        }, 100);
-      }, 500);
+          initWebSocket();
+          
+          // 切换到教师页面
+          document.getElementById('entry-page').classList.add('opacity-0');
+          setTimeout(() => {
+            document.getElementById('entry-page').classList.add('hidden');
+            document.getElementById('teacher-page').classList.remove('hidden');
+            setTimeout(() => {
+              document.getElementById('teacher-page').classList.add('opacity-100');
+              // 加载教师端数据
+              loadTeacherData();
+              showFeedback('已切换到教师模式', 'success');
+            }, 100);
+          }, 500);
+        } else {
+          // 如果默认账号不存在，尝试注册
+          const errorData = await teacherLoginResponse.json();
+          if (errorData.error && '不存在' in errorData.error) {
+            // 注册教师账号
+            const registerResponse = await fetch(`${API_BASE_URL}/register`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({
+                username: 'teacher1',
+                password: '123456',
+                role: 'teacher',
+                real_name: '教师',
+                email: 'teacher@example.com'
+              })
+            });
+            
+            if (registerResponse.ok) {
+              // 注册成功后登录
+              const loginResponse = await fetch(`${API_BASE_URL}/login`, {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                  username: 'teacher1',
+                  password: '123456'
+                })
+              });
+              
+              if (loginResponse.ok) {
+                const loginData = await loginResponse.json();
+                currentToken = loginData.access_token;
+                localStorage.setItem('token', currentToken);
+                initWebSocket();
+                
+                document.getElementById('entry-page').classList.add('opacity-0');
+                setTimeout(() => {
+                  document.getElementById('entry-page').classList.add('hidden');
+                  document.getElementById('teacher-page').classList.remove('hidden');
+                  setTimeout(() => {
+                    document.getElementById('teacher-page').classList.add('opacity-100');
+                    loadTeacherData();
+                    showFeedback('教师账号已创建并登录', 'success');
+                  }, 100);
+                }, 500);
+              } else {
+                showFeedback('登录失败，请手动登录', 'warning');
+              }
+            } else {
+              showFeedback('创建教师账号失败，请手动注册', 'warning');
+            }
+          } else {
+            showFeedback('登录失败: ' + (errorData.error || '未知错误'), 'warning');
+          }
+        }
+      } catch (error) {
+        console.error('切换到教师模式失败:', error);
+        showFeedback('切换到教师模式失败: ' + error.message, 'warning');
+      }
     });
 
     // 学生端返回按钮

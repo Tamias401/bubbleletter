@@ -297,20 +297,23 @@ def submit_question():
                     print("警告：AI服务未初始化，跳过AI回复生成")
                 else:
                     ai_reply = ai_service.generate_ai_reply(emotion_name, content)
-                    if ai_reply:
+                    print(f"AI服务返回结果: {ai_reply[:100] if ai_reply else 'None'}...")
+                    if ai_reply and ai_reply.strip():
                         # 检查字段是否存在，如果不存在则跳过
                         if hasattr(question, 'ai_reply'):
-                            question.ai_reply = ai_reply
+                            question.ai_reply = ai_reply.strip()
                             print(f"AI回复生成成功，长度: {len(ai_reply)}")
                         else:
                             print("警告：数据库表questions中不存在ai_reply字段，请执行迁移脚本")
                     else:
-                        print("AI回复生成失败，返回None")
+                        print("警告：AI回复生成失败或返回空，返回None")
+                        ai_reply = None  # 确保是None而不是空字符串
             except Exception as e:
                 print(f"AI回复生成异常: {e}")
                 import traceback
                 traceback.print_exc()
                 # AI回复失败不影响问题提交，继续执行
+                ai_reply = None
         
         db.session.commit()
         
