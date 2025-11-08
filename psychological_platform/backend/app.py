@@ -245,8 +245,12 @@ def submit_question():
                 print(f"开始生成AI回复，情绪类型: {emotion_name}")
                 ai_reply = ai_service.generate_ai_reply(emotion_name, content)
                 if ai_reply:
-                    question.ai_reply = ai_reply
-                    print(f"AI回复生成成功，长度: {len(ai_reply)}")
+                    # 检查字段是否存在，如果不存在则跳过
+                    if hasattr(question, 'ai_reply'):
+                        question.ai_reply = ai_reply
+                        print(f"AI回复生成成功，长度: {len(ai_reply)}")
+                    else:
+                        print("警告：数据库表questions中不存在ai_reply字段，请执行迁移脚本")
                 else:
                     print("AI回复生成失败，返回None")
             except Exception as e:
