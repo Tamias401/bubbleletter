@@ -556,16 +556,21 @@
       }, 500);
     });
 
-    // 新增：AI回复页返回按钮
-    document.getElementById('letter-back').addEventListener('click', () => {
-      document.getElementById('ai-letter-page').classList.add('opacity-0');
-      setTimeout(() => {
-        document.getElementById('ai-letter-page').classList.add('hidden');
-        // 移除泡泡闪烁效果
-        if (currentBubble) {
-          currentBubble.classList.remove('animate-blink');
+    // 新增：AI回复页返回按钮（使用事件委托，确保动态创建的元素也能响应）
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('#letter-back')) {
+        const aiLetterPage = document.getElementById('ai-letter-page');
+        if (aiLetterPage) {
+          aiLetterPage.classList.add('opacity-0');
+          setTimeout(() => {
+            aiLetterPage.classList.add('hidden');
+            // 移除泡泡闪烁效果
+            if (currentBubble) {
+              currentBubble.classList.remove('animate-blink');
+            }
+          }, 500);
         }
-      }, 500);
+      }
     });
 
     // 新增：预约页面返回按钮
@@ -888,16 +893,21 @@
       console.log('========== showAIResponse 结束 ==========');
     }
 
-    // 关闭AI回复页
-    document.getElementById('close-letter').addEventListener('click', () => {
-      document.getElementById('ai-letter-page').classList.add('opacity-0');
-      setTimeout(() => {
-        document.getElementById('ai-letter-page').classList.add('hidden');
-        // 移除泡泡闪烁效果
-        if (currentBubble) {
-          currentBubble.classList.remove('animate-blink');
+    // 关闭AI回复页（使用事件委托，确保动态创建的元素也能响应）
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('#close-letter')) {
+        const aiLetterPage = document.getElementById('ai-letter-page');
+        if (aiLetterPage) {
+          aiLetterPage.classList.add('opacity-0');
+          setTimeout(() => {
+            aiLetterPage.classList.add('hidden');
+            // 移除泡泡闪烁效果
+            if (currentBubble) {
+              currentBubble.classList.remove('animate-blink');
+            }
+          }, 500);
         }
-      }, 500);
+      }
     });
 
     // 选项A：感觉好多了

@@ -50,7 +50,7 @@ class AIService:
 5. 使用"你"而不是"您"，更亲切
 6. 可以适当使用"～"、"呀"等语气词，让回复更温暖
 
-请直接回复内容，不要添加任何前缀或说明。"""
+重要：请只返回最终的回复内容，不要包含任何思考过程、推理步骤、前缀说明或后缀注释。直接输出回复内容即可。"""
         
         try:
             response = self.client.chat.completions.create(
@@ -65,6 +65,36 @@ class AIService:
             )
             
             ai_reply = response.choices[0].message.content.strip()
+            
+            # 清理AI回复：移除可能的思考过程标记
+            import re
+            
+            # 移除XML标签和思考过程（包括redacted_reasoning）
+            ai_reply = re.sub(r'<think>.*?</think>', '', ai_reply, flags=re.DOTALL | re.IGNORECASE)
+            ai_reply = re.sub(r'<reasoning>.*?</reasoning>', '', ai_reply, flags=re.DOTALL | re.IGNORECASE)
+            ai_reply = re.sub(r'<think>.*?</think>', '', ai_reply, flags=re.DOTALL | re.IGNORECASE)
+            ai_reply = re.sub(r'思考过程.*?：', '', ai_reply, flags=re.DOTALL)
+            
+            # 如果回复以"回复："或"答案："开头，移除这些前缀
+            ai_reply = re.sub(r'^(回复|答案|最终回复|思考后的答案)[：:]', '', ai_reply, flags=re.MULTILINE).strip()
+            
+            # 移除可能的前缀说明（如"根据你的倾诉..."之前的内容）
+            # 如果包含明显的分隔符，只取最后一部分
+            if '---' in ai_reply or '===' in ai_reply:
+                parts = re.split(r'[-=]{3,}', ai_reply)
+                ai_reply = parts[-1].strip() if parts else ai_reply
+            
+            # 如果回复包含多个段落，找到最长的段落（通常是最终回复）
+            if '\n\n' in ai_reply:
+                paragraphs = [p.strip() for p in ai_reply.split('\n\n') if p.strip()]
+                if paragraphs:
+                    # 优先选择长度适中的段落（100-300字符），如果没有则选最长的
+                    suitable = [p for p in paragraphs if 100 <= len(p) <= 300]
+                    ai_reply = suitable[0] if suitable else max(paragraphs, key=len)
+            
+            # 最终清理：移除首尾空白和多余的换行
+            ai_reply = re.sub(r'\n{3,}', '\n\n', ai_reply).strip()
+            
             return ai_reply
         except Exception as e:
             print(f"AI回复生成失败: {e}")
