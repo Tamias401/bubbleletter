@@ -6,6 +6,7 @@
   <title>心晴泡泡 - 学生情绪倾诉平台</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css">
   <script>
     // 自定义马卡龙色系
@@ -448,10 +449,68 @@
     const API_BASE_URL = 'http://localhost:5001/api';
     let currentToken = localStorage.getItem('token');
     let currentQuestionId = null;  // 当前提交的问题ID
+    let socket = null;  // WebSocket连接
     
     // 全局变量
     let currentBubble = null;
     let selectedAppointment = null;
+    
+    // 初始化WebSocket（如果已登录）
+    function initWebSocket() {
+      if (!currentToken) return;
+      
+      // 使用socket.io客户端库（需要先引入）
+      if (typeof io !== 'undefined') {
+        socket = io('http://localhost:5001', {
+          auth: { token: currentToken },
+          transports: ['websocket', 'polling']
+        });
+        
+        socket.on('connect', () => {
+          console.log('WebSocket连接成功');
+        });
+        
+        socket.on('connected', (data) => {
+          console.log('WebSocket已连接:', data);
+        });
+        
+        socket.on('new_question', (data) => {
+          console.log('收到新问题:', data);
+          // 如果是教师端，刷新数据
+          if (document.getElementById('teacher-page') && !document.getElementById('teacher-page').classList.contains('hidden')) {
+            loadTeacherData();
+            showFeedback('收到新的学生问题！', 'success');
+          }
+        });
+        
+        socket.on('forwarded_question', (data) => {
+          console.log('收到转发的问题:', data);
+          // 如果是教师端，刷新数据
+          if (document.getElementById('teacher-page') && !document.getElementById('teacher-page').classList.contains('hidden')) {
+            loadTeacherData();
+            showFeedback('收到学生转发的问题！', 'success');
+          }
+        });
+        
+        socket.on('new_appointment', (data) => {
+          console.log('收到新预约:', data);
+          // 如果是教师端，刷新数据
+          if (document.getElementById('teacher-page') && !document.getElementById('teacher-page').classList.contains('hidden')) {
+            loadTeacherData();
+            showFeedback('收到新的预约！', 'success');
+          }
+        });
+        
+        socket.on('disconnect', () => {
+          console.log('WebSocket连接断开');
+        });
+      }
+    }
+    
+    // 页面加载时初始化WebSocket
+    if (currentToken) {
+      initWebSocket();
+    }
     
     // API请求工具函数
     async function apiRequest(url, options = {}) {
@@ -508,31 +567,53 @@
         document.getElementById('teacher-page').classList.remove('hidden');
         setTimeout(() => {
           document.getElementById('teacher-page').classList.add('opacity-100');
+          // 加载教师端数据
+          if (currentToken) {
+            loadTeacherData();
+          } else {
+            showFeedback('请先登录', 'warning');
+          }
         }, 100);
       }, 500);
     });
 
-    document.getElementById('student-back').addEventListener('click', () => {
-      document.getElementById('student-page').classList.add('opacity-0');
-      setTimeout(() => {
-        document.getElementById('student-page').classList.add('hidden');
-        document.getElementById('entry-page').classList.remove('hidden');
-        setTimeout(() => {
-          document.getElementById('entry-page').classList.remove('opacity-0');
-        }, 100);
-      }, 500);
-    });
+    // 学生端返回按钮
+    const studentBackBtn = document.getElementById('student-back');
+    if (studentBackBtn) {
+      studentBackBtn.addEventListener('click', () => {
+        const studentPage = document.getElementById('student-page');
+        const entryPage = document.getElementById('entry-page');
+        if (studentPage && entryPage) {
+          studentPage.classList.add('opacity-0');
+          setTimeout(() => {
+            studentPage.classList.add('hidden');
+            entryPage.classList.remove('hidden');
+            setTimeout(() => {
+              entryPage.classList.remove('opacity-0');
+            }, 100);
+          }, 500);
+        }
+      });
+    }
 
-    document.getElementById('teacher-back').addEventListener('click', () => {
-      document.getElementById('teacher-page').classList.add('opacity-0');
-      setTimeout(() => {
-        document.getElementById('teacher-page').classList.add('hidden');
-        document.getElementById('entry-page').classList.remove('hidden');
-        setTimeout(() => {
-          document.getElementById('entry-page').classList.remove('opacity-0');
-        }, 100);
-      }, 500);
-    });
+    // 教师端返回按钮
+    const teacherBackBtn = document.getElementById('teacher-back');
+    if (teacherBackBtn) {
+      teacherBackBtn.addEventListener('click', () => {
+        const teacherPage = document.getElementById('teacher-page');
+        const entryPage = document.getElementById('entry-page');
+        if (teacherPage && entryPage) {
+          teacherPage.classList.add('opacity-0');
+          setTimeout(() => {
+            teacherPage.classList.add('hidden');
+            entryPage.classList.remove('hidden');
+            setTimeout(() => {
+              entryPage.classList.remove('opacity-0');
+            }, 100);
+          }, 500);
+        }
+      });
+    }
 
     // 新增：信封书写页返回按钮
     document.getElementById('envelope-back').addEventListener('click', () => {
@@ -1139,97 +1220,351 @@
       }
     }
 
-    // 教师端 - 泡泡点击事件
-    document.querySelectorAll('.teacher-bubble').forEach(bubble => {
-      bubble.addEventListener('click', () => {
-        const type = bubble.dataset.type;
-        const id = bubble.dataset.id;
-        const color = bubble.style.backgroundColor.match(/accent-(\w+)/)[1];
+    // 加载教师端数据
+    async function loadTeacherData() {
+      try {
+        // 加载待回复问题
+        const pendingQuestions = await apiRequest('/questions?status=pending');
+        updatePendingBubbles(pendingQuestions);
         
-        // 设置详情弹窗样式
-        const detailHeader = document.getElementById('detail-header');
-        const detailContainer = document.getElementById('detail-container');
-        const detailActions = document.getElementById('detail-actions');
-        const detailHeaderTitle = detailHeader.querySelector('h3');
+        // 加载已闭环问题
+        const closedQuestions = await apiRequest('/questions?status=closed');
+        updateClosedBubbles(closedQuestions);
         
-        detailHeader.style.backgroundColor = `var(--tw-color-accent-${color})/30`;
-        detailContainer.style.backgroundColor = `var(--tw-color-macaron-${color})`;
-        detailHeaderTitle.style.color = `var(--tw-color-accent-${color})/80`;
-        
-        // 填充内容
-        const detailContent = document.getElementById('detail-content');
-        
-        if (type === 'offline') {
-          // 线下预约详情
-          detailHeaderTitle.textContent = '线下预约详情';
-          detailContent.innerHTML = `
-            <div class="space-y-4">
-              <div class="p-3 rounded-xl bg-white/60">
-                <p class="text-sm text-macaron-text/70">学生姓名：李同学</p>
-              </div>
-              <div class="p-3 rounded-xl bg-white/60">
-                <p class="text-sm text-macaron-text/70">预约时段：${bubble.querySelector('span').textContent}</p>
-              </div>
-              <div class="p-3 rounded-xl bg-white/60">
-                <p class="text-sm text-macaron-text/70">倾诉内容：最近学业压力很大，感觉跟不上进度，想和老师当面请教如何调整学习方法，希望能得到一些具体的建议。</p>
-              </div>
-            </div>
-          `;
-          
-          // 操作按钮
-          detailActions.innerHTML = `
-            <button class="px-6 py-2 rounded-full bg-accent-green/30 text-accent-green/80 transition-all duration-300 hover:scale-105 mr-3">确认预约</button>
-            <button class="px-6 py-2 rounded-full bg-accent-red/30 text-accent-red/80 transition-all duration-300 hover:scale-105">取消预约</button>
-          `;
-        } else if (type === 'pending') {
-          // 待回复详情
-          const emotion = bubble.querySelector('span').textContent;
-          detailHeaderTitle.textContent = `待回复：${emotion}`;
-          detailContent.innerHTML = `
-            <div class="space-y-4">
-              <div class="p-3 rounded-xl bg-white/60">
-                <p class="text-sm text-macaron-text/70">倾诉内容：我最近在和同学相处上遇到了一些问题，感觉大家都不太喜欢我，不知道该怎么改善人际关系，每天都很焦虑，希望老师能给我一些建议。</p>
-              </div>
-              <div class="p-3 rounded-xl bg-white/60">
-                <textarea class="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all duration-300 focus:border-accent-${color}/50 focus:shadow-sm" rows="4" placeholder="输入回复内容..."></textarea>
-              </div>
-            </div>
-          `;
-          
-          // 操作按钮
-          detailActions.innerHTML = `
-            <button class="px-6 py-2 rounded-full bg-accent-blue/30 text-accent-blue/80 transition-all duration-300 hover:scale-105">发送回复</button>
-          `;
-        } else if (type === 'closed') {
-          // 已闭环详情
-          detailHeaderTitle.textContent = '已闭环详情';
-          detailContent.innerHTML = `
-            <div class="space-y-4">
-              <div class="p-3 rounded-xl bg-white/60">
-                <p class="text-sm text-macaron-text/70">倾诉内容：最近情绪一直很低落，对什么事情都提不起兴趣，感觉很迷茫。</p>
-              </div>
-              <div class="p-3 rounded-xl bg-white/60">
-                <p class="text-sm text-macaron-text/70">老师回复：同学你好，感受到你的低落情绪，这是很正常的。试着每天做一件让自己开心的小事，比如运动、听音乐或者和朋友聊天。如果情绪持续低落，记得及时和身边的人沟通，老师也一直在这里支持你～</p>
-              </div>
-              <div class="p-3 rounded-xl bg-white/60">
-                <p class="text-sm text-macaron-text/70">学生反馈：谢谢老师的回复，我感觉好多了，已经开始尝试每天运动，心情确实好了很多！</p>
-              </div>
-            </div>
-          `;
-          
-          // 操作按钮
-          detailActions.innerHTML = `
-            <button class="px-6 py-2 rounded-full bg-accent-purple/30 text-accent-purple/80 transition-all duration-300 hover:scale-105">查看完整记录</button>
-          `;
-        }
-        
-        // 显示详情弹窗
-        document.getElementById('bubble-detail').classList.remove('hidden');
-        setTimeout(() => {
-          document.getElementById('bubble-detail').classList.add('opacity-100');
-        }, 100);
+        // 加载预约
+        const appointments = await apiRequest('/appointments?status=pending');
+        updateAppointmentBubbles(appointments);
+      } catch (error) {
+        console.error('加载教师端数据失败:', error);
+        showFeedback('加载数据失败: ' + error.message, 'warning');
+      }
+    }
+    
+    // 更新待回复泡泡
+    function updatePendingBubbles(questions) {
+      const container = document.getElementById('pending-bubbles');
+      const title = container.parentElement.querySelector('h3');
+      
+      if (!container) return;
+      
+      // 清空现有内容
+      container.innerHTML = '';
+      
+      // 更新标题
+      if (title) {
+        title.textContent = `待回复（${questions.length}人）`;
+      }
+      
+      if (questions.length === 0) {
+        container.innerHTML = '<p class="text-macaron-text/50 text-sm">暂无待回复问题</p>';
+        return;
+      }
+      
+      // 情绪类型到颜色的映射
+      const emotionColors = {
+        '学习压力': 'blue',
+        '人际关系': 'yellow',
+        '焦虑抑郁': 'pink',
+        '自我认知': 'purple',
+        '其他': 'green'
+      };
+      
+      // 创建泡泡
+      questions.slice(0, 10).forEach((question, index) => {
+        const color = emotionColors[question.category_name] || 'blue';
+        const bubble = document.createElement('div');
+        bubble.className = `teacher-bubble w-24 h-24 rounded-full bg-accent-${color}/20 bubble-shadow cursor-pointer transition-all duration-500 hover:scale-110`;
+        bubble.dataset.type = 'pending';
+        bubble.dataset.id = question.id;
+        bubble.innerHTML = `
+          <div class="w-full h-full flex flex-col items-center justify-center text-center p-2">
+            <i class="fa fa-comment-o text-accent-${color}/70 mb-1"></i>
+            <span class="text-xs text-accent-${color}/80">${question.category_name || '问题'}</span>
+          </div>
+        `;
+        container.appendChild(bubble);
       });
-    });
+      
+      // 重新绑定点击事件
+      bindTeacherBubbleEvents();
+    }
+    
+    // 更新已闭环泡泡
+    function updateClosedBubbles(questions) {
+      const container = document.getElementById('closed-bubbles');
+      const title = container.parentElement.querySelector('h3');
+      
+      if (!container) return;
+      
+      // 清空现有内容
+      container.innerHTML = '';
+      
+      // 更新标题
+      if (title) {
+        title.textContent = `已闭环（${questions.length}人）`;
+      }
+      
+      if (questions.length === 0) {
+        container.innerHTML = '<p class="text-macaron-text/50 text-sm">暂无已闭环问题</p>';
+        return;
+      }
+      
+      // 创建泡泡（简化显示）
+      questions.slice(0, 12).forEach((question, index) => {
+        const colors = ['blue', 'yellow', 'pink', 'green', 'purple'];
+        const color = colors[index % colors.length];
+        const bubble = document.createElement('div');
+        bubble.className = `teacher-bubble w-20 h-20 rounded-full bg-accent-${color}/10 bubble-shadow cursor-pointer transition-all duration-500 hover:scale-110`;
+        bubble.dataset.type = 'closed';
+        bubble.dataset.id = question.id;
+        bubble.innerHTML = `
+          <div class="w-full h-full flex items-center justify-center">
+            <i class="fa fa-check text-accent-${color}/50"></i>
+          </div>
+        `;
+        container.appendChild(bubble);
+      });
+      
+      // 重新绑定点击事件
+      bindTeacherBubbleEvents();
+    }
+    
+    // 更新预约泡泡
+    function updateAppointmentBubbles(appointments) {
+      const container = document.getElementById('offline-bubbles');
+      const title = container.parentElement.querySelector('h3');
+      
+      if (!container) return;
+      
+      // 清空现有内容
+      container.innerHTML = '';
+      
+      // 更新标题
+      if (title) {
+        title.textContent = `线下预约（${appointments.length}人）`;
+      }
+      
+      if (appointments.length === 0) {
+        container.innerHTML = '<p class="text-macaron-text/50 text-sm">暂无预约</p>';
+        return;
+      }
+      
+      // 创建泡泡
+      appointments.slice(0, 10).forEach((apt, index) => {
+        const colors = ['blue', 'yellow', 'pink', 'green', 'purple'];
+        const color = colors[index % colors.length];
+        const bubble = document.createElement('div');
+        bubble.className = `teacher-bubble w-24 h-24 rounded-full bg-accent-${color}/20 bubble-shadow cursor-pointer transition-all duration-500 hover:scale-110`;
+        bubble.dataset.type = 'offline';
+        bubble.dataset.id = apt.id;
+        bubble.dataset.appointment = JSON.stringify(apt);
+        bubble.innerHTML = `
+          <div class="w-full h-full flex flex-col items-center justify-center text-center p-2">
+            <i class="fa fa-calendar-check-o text-accent-${color}/70 mb-1"></i>
+            <span class="text-xs text-accent-${color}/80">${apt.appointment_time}</span>
+          </div>
+        `;
+        container.appendChild(bubble);
+      });
+      
+      // 重新绑定点击事件
+      bindTeacherBubbleEvents();
+    }
+    
+    // 绑定教师端泡泡点击事件
+    function bindTeacherBubbleEvents() {
+      document.querySelectorAll('.teacher-bubble').forEach(bubble => {
+        // 移除旧的事件监听器（通过克隆节点）
+        const newBubble = bubble.cloneNode(true);
+        bubble.parentNode.replaceChild(newBubble, bubble);
+        
+        newBubble.addEventListener('click', async () => {
+          const type = newBubble.dataset.type;
+          const id = newBubble.dataset.id;
+          
+          // 获取颜色（从class或style中提取）
+          let color = 'blue';
+          const classList = Array.from(newBubble.classList);
+          for (const cls of classList) {
+            const match = cls.match(/bg-accent-(\w+)/);
+            if (match) {
+              color = match[1];
+              break;
+            }
+          }
+          
+          // 设置详情弹窗样式
+          const detailHeader = document.getElementById('detail-header');
+          const detailContainer = document.getElementById('detail-container');
+          const detailActions = document.getElementById('detail-actions');
+          const detailHeaderTitle = detailHeader.querySelector('h3');
+          
+          detailHeader.style.backgroundColor = `rgba(129, 212, 250, 0.3)`;
+          detailContainer.style.backgroundColor = `var(--tw-color-macaron-${color})`;
+          detailHeaderTitle.style.color = `var(--tw-color-accent-${color})/80`;
+          
+          // 填充内容
+          const detailContent = document.getElementById('detail-content');
+          
+          if (type === 'offline') {
+            // 线下预约详情
+            try {
+              const aptData = JSON.parse(newBubble.dataset.appointment || '{}');
+              detailHeaderTitle.textContent = '线下预约详情';
+              detailContent.innerHTML = `
+                <div class="space-y-4">
+                  <div class="p-3 rounded-xl bg-white/60">
+                    <p class="text-sm text-macaron-text/70">学生姓名：${aptData.real_name || '未知'}</p>
+                  </div>
+                  <div class="p-3 rounded-xl bg-white/60">
+                    <p class="text-sm text-macaron-text/70">预约时段：${aptData.appointment_time}</p>
+                  </div>
+                  ${aptData.question_id ? `
+                  <div class="p-3 rounded-xl bg-white/60">
+                    <p class="text-sm text-macaron-text/70">关联问题ID：${aptData.question_id}</p>
+                  </div>
+                  ` : ''}
+                </div>
+              `;
+              
+              // 操作按钮
+              detailActions.innerHTML = `
+                <button class="confirm-appointment px-6 py-2 rounded-full bg-accent-green/30 text-accent-green/80 transition-all duration-300 hover:scale-105 mr-3" data-id="${aptData.id}">确认预约</button>
+                <button class="cancel-appointment px-6 py-2 rounded-full bg-accent-red/30 text-accent-red/80 transition-all duration-300 hover:scale-105" data-id="${aptData.id}">取消预约</button>
+              `;
+              
+              // 绑定按钮事件
+              document.querySelector('.confirm-appointment')?.addEventListener('click', () => updateAppointmentStatus(aptData.id, 'confirmed'));
+              document.querySelector('.cancel-appointment')?.addEventListener('click', () => updateAppointmentStatus(aptData.id, 'cancelled'));
+            } catch (error) {
+              console.error('加载预约详情失败:', error);
+              showFeedback('加载预约详情失败', 'warning');
+            }
+          } else if (type === 'pending') {
+            // 待回复详情
+            try {
+              const question = await apiRequest(`/questions/${id}`);
+              const emotion = question.category_name || '问题';
+              detailHeaderTitle.textContent = `待回复：${emotion}`;
+              detailContent.innerHTML = `
+                <div class="space-y-4">
+                  <div class="p-3 rounded-xl bg-white/60">
+                    <p class="text-sm text-macaron-text/70">倾诉内容：${question.content || '无内容'}</p>
+                  </div>
+                  <div class="p-3 rounded-xl bg-white/60">
+                    <textarea id="reply-textarea-${id}" class="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all duration-300 focus:border-accent-${color}/50 focus:shadow-sm" rows="4" placeholder="输入回复内容..."></textarea>
+                  </div>
+                </div>
+              `;
+              
+              // 操作按钮
+              detailActions.innerHTML = `
+                <button class="send-reply px-6 py-2 rounded-full bg-accent-blue/30 text-accent-blue/80 transition-all duration-300 hover:scale-105" data-id="${id}">发送回复</button>
+              `;
+              
+              // 绑定按钮事件
+              document.querySelector('.send-reply')?.addEventListener('click', () => sendReply(id));
+            } catch (error) {
+              console.error('加载问题详情失败:', error);
+              showFeedback('加载问题详情失败: ' + error.message, 'warning');
+            }
+          } else if (type === 'closed') {
+            // 已闭环详情
+            try {
+              const question = await apiRequest(`/questions/${id}`);
+              detailHeaderTitle.textContent = '已闭环详情';
+              let repliesHtml = '';
+              if (question.replies && question.replies.length > 0) {
+                repliesHtml = question.replies.map(reply => `
+                  <div class="p-3 rounded-xl bg-white/60">
+                    <p class="text-sm text-macaron-text/70">老师回复：${reply.content || '无内容'}</p>
+                  </div>
+                `).join('');
+              }
+              detailContent.innerHTML = `
+                <div class="space-y-4">
+                  <div class="p-3 rounded-xl bg-white/60">
+                    <p class="text-sm text-macaron-text/70">倾诉内容：${question.content || '无内容'}</p>
+                  </div>
+                  ${repliesHtml}
+                </div>
+              `;
+              
+              // 操作按钮
+              detailActions.innerHTML = `
+                <button class="px-6 py-2 rounded-full bg-accent-purple/30 text-accent-purple/80 transition-all duration-300 hover:scale-105">查看完整记录</button>
+              `;
+            } catch (error) {
+              console.error('加载已闭环详情失败:', error);
+              showFeedback('加载详情失败: ' + error.message, 'warning');
+            }
+          }
+          
+          // 显示详情弹窗
+          document.getElementById('bubble-detail').classList.remove('hidden');
+          setTimeout(() => {
+            document.getElementById('bubble-detail').classList.add('opacity-100');
+          }, 100);
+        });
+      });
+    }
+    
+    // 发送回复
+    async function sendReply(questionId) {
+      const textarea = document.getElementById(`reply-textarea-${questionId}`);
+      const content = textarea?.value.trim();
+      
+      if (!content) {
+        showFeedback('请输入回复内容', 'warning');
+        return;
+      }
+      
+      try {
+        await apiRequest(`/questions/${questionId}/replies`, {
+          method: 'POST',
+          body: JSON.stringify({ content })
+        });
+        
+        showFeedback('回复成功', 'success');
+        
+        // 关闭详情弹窗
+        document.getElementById('bubble-detail').classList.add('opacity-0');
+        setTimeout(() => {
+          document.getElementById('bubble-detail').classList.add('hidden');
+          // 重新加载数据
+          loadTeacherData();
+        }, 500);
+      } catch (error) {
+        console.error('发送回复失败:', error);
+        showFeedback('发送回复失败: ' + error.message, 'warning');
+      }
+    }
+    
+    // 更新预约状态
+    async function updateAppointmentStatus(appointmentId, status) {
+      try {
+        await apiRequest(`/appointments/${appointmentId}`, {
+          method: 'PUT',
+          body: JSON.stringify({ status })
+        });
+        
+        showFeedback(status === 'confirmed' ? '预约已确认' : '预约已取消', 'success');
+        
+        // 关闭详情弹窗
+        document.getElementById('bubble-detail').classList.add('opacity-0');
+        setTimeout(() => {
+          document.getElementById('bubble-detail').classList.add('hidden');
+          // 重新加载数据
+          loadTeacherData();
+        }, 500);
+      } catch (error) {
+        console.error('更新预约状态失败:', error);
+        showFeedback('操作失败: ' + error.message, 'warning');
+      }
+    }
+
+    // 教师端 - 泡泡点击事件（初始绑定，后续通过bindTeacherBubbleEvents更新）
+    bindTeacherBubbleEvents();
 
     // 关闭详情弹窗
     document.getElementById('close-detail').addEventListener('click', () => {

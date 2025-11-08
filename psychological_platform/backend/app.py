@@ -309,7 +309,7 @@ def get_questions():
     result = []
     for q in questions:
         # 解密内容
-        decrypted_content = encryption_service.decrypt(q.content_encrypted)
+        decrypted_content = encryption.encryption_service.decrypt(q.content_encrypted)
         result.append(q.to_dict(include_content=True, decrypted_content=decrypted_content))
     
     return jsonify(result), 200
@@ -494,8 +494,11 @@ def forward_to_teacher(question_id):
     if question.student_id != current_user_id:
         return jsonify({'error': '无权转发此问题'}), 403
     
-    # 标记为已转发
-    question.forwarded_to_teacher = True
+    # 标记为已转发（检查字段是否存在）
+    if hasattr(question, 'forwarded_to_teacher'):
+        question.forwarded_to_teacher = True
+    else:
+        print("警告：数据库表questions中不存在forwarded_to_teacher字段，请执行迁移脚本")
     if question.status == 'pending':
         question.status = 'pending'  # 保持pending状态，等待教师回复
     
