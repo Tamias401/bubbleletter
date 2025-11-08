@@ -260,100 +260,30 @@
       <div class="p-4 border-b border-gray-100">
         <div class="flex items-center gap-2 mb-3">
           <span class="w-2 h-2 rounded-full bg-accent-red/50"></span>
-          <h3 class="text-md font-light text-macaron-text/80">线下预约（3人）</h3>
+          <h3 class="text-md font-light text-macaron-text/80">线下预约（0人）</h3>
         </div>
         <div class="flex flex-wrap gap-4" id="offline-bubbles">
-          <div class="teacher-bubble w-24 h-24 rounded-full bg-accent-blue/20 bubble-shadow cursor-pointer transition-all duration-500 hover:scale-110" data-type="offline" data-id="1">
-            <div class="w-full h-full flex flex-col items-center justify-center text-center p-2">
-              <i class="fa fa-calendar-check-o text-accent-blue/70 mb-1"></i>
-              <span class="text-xs text-accent-blue/80">周一 14:00</span>
-            </div>
-          </div>
-          <div class="teacher-bubble w-24 h-24 rounded-full bg-accent-yellow/20 bubble-shadow cursor-pointer transition-all duration-500 hover:scale-110" data-type="offline" data-id="2">
-            <div class="w-full h-full flex flex-col items-center justify-center text-center p-2">
-              <i class="fa fa-calendar-check-o text-accent-yellow/70 mb-1"></i>
-              <span class="text-xs text-accent-yellow/80">周二 16:00</span>
-            </div>
-          </div>
-          <div class="teacher-bubble w-24 h-24 rounded-full bg-accent-pink/20 bubble-shadow cursor-pointer transition-all duration-500 hover:scale-110" data-type="offline" data-id="3">
-            <div class="w-full h-full flex flex-col items-center justify-center text-center p-2">
-              <i class="fa fa-calendar-check-o text-accent-pink/70 mb-1"></i>
-              <span class="text-xs text-accent-pink/80">周三 11:00</span>
-            </div>
-          </div>
+          <!-- 动态加载预约数据 -->
         </div>
       </div>
       <!-- 待回复泡泡行 -->
       <div class="p-4 border-b border-gray-100 flex-1">
         <div class="flex items-center gap-2 mb-3">
           <span class="w-2 h-2 rounded-full bg-accent-blue/50"></span>
-          <h3 class="text-md font-light text-macaron-text/80">待回复（5人）</h3>
+          <h3 class="text-md font-light text-macaron-text/80">待回复（0人）</h3>
         </div>
         <div class="flex flex-wrap gap-4" id="pending-bubbles">
-          <div class="teacher-bubble w-24 h-24 rounded-full bg-accent-green/20 bubble-shadow cursor-pointer transition-all duration-500 hover:scale-110" data-type="pending" data-id="4">
-            <div class="w-full h-full flex flex-col items-center justify-center text-center p-2">
-              <i class="fa fa-comment-o text-accent-green/70 mb-1"></i>
-              <span class="text-xs text-accent-green/80">人际矛盾</span>
-            </div>
-          </div>
-          <div class="teacher-bubble w-24 h-24 rounded-full bg-accent-purple/20 bubble-shadow cursor-pointer transition-all duration-500 hover:scale-110" data-type="pending" data-id="5">
-            <div class="w-full h-full flex flex-col items-center justify-center text-center p-2">
-              <i class="fa fa-comment-o text-accent-purple/70 mb-1"></i>
-              <span class="text-xs text-accent-purple/80">自我认同</span>
-            </div>
-          </div>
-          <div class="teacher-bubble w-24 h-24 rounded-full bg-accent-blue/20 bubble-shadow cursor-pointer transition-all duration-500 hover:scale-110" data-type="pending" data-id="6">
-            <div class="w-full h-full flex flex-col items-center justify-center text-center p-2">
-              <i class="fa fa-comment-o text-accent-blue/70 mb-1"></i>
-              <span class="text-xs text-accent-blue/80">学业压力</span>
-            </div>
-          </div>
-          <div class="teacher-bubble w-24 h-24 rounded-full bg-accent-yellow/20 bubble-shadow cursor-pointer transition-all duration-500 hover:scale-110" data-type="pending" data-id="7">
-            <div class="w-full h-full flex flex-col items-center justify-center text-center p-2">
-              <i class="fa fa-comment-o text-accent-yellow/70 mb-1"></i>
-              <span class="text-xs text-accent-yellow/80">家庭困扰</span>
-            </div>
-          </div>
-          <div class="teacher-bubble w-24 h-24 rounded-full bg-accent-pink/20 bubble-shadow cursor-pointer transition-all duration-500 hover:scale-110" data-type="pending" data-id="8">
-            <div class="w-full h-full flex flex-col items-center justify-center text-center p-2">
-              <i class="fa fa-comment-o text-accent-pink/70 mb-1"></i>
-              <span class="text-xs text-accent-pink/80">情绪低落</span>
-            </div>
-          </div>
+          <!-- 动态加载待回复问题 -->
         </div>
       </div>
       <!-- 已闭环泡泡行 -->
       <div class="p-4">
         <div class="flex items-center gap-2 mb-3">
           <span class="w-2 h-2 rounded-full bg-accent-green/50"></span>
-          <h3 class="text-md font-light text-macaron-text/80">已闭环（12人）</h3>
+          <h3 class="text-md font-light text-macaron-text/80">已闭环（0人）</h3>
         </div>
         <div class="flex flex-wrap gap-4" id="closed-bubbles">
-          <div class="teacher-bubble w-20 h-20 rounded-full bg-accent-blue/10 bubble-shadow cursor-pointer transition-all duration-500 hover:scale-110" data-type="closed" data-id="9">
-            <div class="w-full h-full flex items-center justify-center">
-              <i class="fa fa-check text-accent-blue/50"></i>
-            </div>
-          </div>
-          <div class="teacher-bubble w-20 h-20 rounded-full bg-accent-yellow/10 bubble-shadow cursor-pointer transition-all duration-500 hover:scale-110" data-type="closed" data-id="10">
-            <div class="w-full h-full flex items-center justify-center">
-              <i class="fa fa-check text-accent-yellow/50"></i>
-            </div>
-          </div>
-          <div class="teacher-bubble w-20 h-20 rounded-full bg-accent-pink/10 bubble-shadow cursor-pointer transition-all duration-500 hover:scale-110" data-type="closed" data-id="11">
-            <div class="w-full h-full flex items-center justify-center">
-              <i class="fa fa-check text-accent-pink/50"></i>
-            </div>
-          </div>
-          <div class="teacher-bubble w-20 h-20 rounded-full bg-accent-green/10 bubble-shadow cursor-pointer transition-all duration-500 hover:scale-110" data-type="closed" data-id="12">
-            <div class="w-full h-full flex items-center justify-center">
-              <i class="fa fa-check text-accent-green/50"></i>
-            </div>
-          </div>
-          <div class="teacher-bubble w-20 h-20 rounded-full bg-accent-purple/10 bubble-shadow cursor-pointer transition-all duration-500 hover:scale-110" data-type="closed" data-id="13">
-            <div class="w-full h-full flex items-center justify-center">
-              <i class="fa fa-check text-accent-purple/50"></i>
-            </div>
-          </div>
+          <!-- 动态加载已闭环问题 -->
         </div>
       </div>
     </div>
