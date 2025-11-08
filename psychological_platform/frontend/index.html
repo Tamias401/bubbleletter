@@ -780,18 +780,40 @@
       }, 500);
     });
 
-    // 新增：AI回复页返回按钮（使用事件委托，确保动态创建的元素也能响应）
+    // AI回复页返回按钮 - 返回到学生端选泡泡状态
     document.addEventListener('click', (e) => {
-      if (e.target.closest('#letter-back')) {
+      // 检查是否点击了返回按钮或其子元素（图标）
+      const letterBackBtn = e.target.closest('#letter-back');
+      if (letterBackBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        console.log('点击了AI回复页返回按钮');
+        
         const aiLetterPage = document.getElementById('ai-letter-page');
-        if (aiLetterPage) {
+        if (aiLetterPage && !aiLetterPage.classList.contains('hidden')) {
+          // 关闭AI回复页
           aiLetterPage.classList.add('opacity-0');
           setTimeout(() => {
             aiLetterPage.classList.add('hidden');
+            aiLetterPage.style.display = 'none';
+            
             // 移除泡泡闪烁效果
             if (currentBubble) {
               currentBubble.classList.remove('animate-blink');
             }
+            
+            // 确保学生端页面可见（返回到选泡泡状态）
+            const studentPage = document.getElementById('student-page');
+            if (studentPage) {
+              studentPage.classList.remove('hidden');
+              studentPage.style.display = 'block';
+              setTimeout(() => {
+                studentPage.classList.remove('opacity-0');
+                studentPage.classList.add('opacity-100');
+              }, 50);
+            }
+            
+            console.log('已返回到学生端选泡泡状态');
           }, 500);
         }
       }
@@ -1117,18 +1139,40 @@
       console.log('========== showAIResponse 结束 ==========');
     }
 
-    // 关闭AI回复页（使用事件委托，确保动态创建的元素也能响应）
+    // 关闭AI回复页 - 返回到学生端选泡泡状态
     document.addEventListener('click', (e) => {
-      if (e.target.closest('#close-letter')) {
+      // 检查是否点击了关闭按钮或其子元素（图标）
+      const closeLetterBtn = e.target.closest('#close-letter');
+      if (closeLetterBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        console.log('点击了AI回复页关闭按钮');
+        
         const aiLetterPage = document.getElementById('ai-letter-page');
-        if (aiLetterPage) {
+        if (aiLetterPage && !aiLetterPage.classList.contains('hidden')) {
+          // 关闭AI回复页
           aiLetterPage.classList.add('opacity-0');
           setTimeout(() => {
             aiLetterPage.classList.add('hidden');
+            aiLetterPage.style.display = 'none';
+            
             // 移除泡泡闪烁效果
             if (currentBubble) {
               currentBubble.classList.remove('animate-blink');
             }
+            
+            // 确保学生端页面可见（返回到选泡泡状态）
+            const studentPage = document.getElementById('student-page');
+            if (studentPage) {
+              studentPage.classList.remove('hidden');
+              studentPage.style.display = 'block';
+              setTimeout(() => {
+                studentPage.classList.remove('opacity-0');
+                studentPage.classList.add('opacity-100');
+              }, 50);
+            }
+            
+            console.log('已返回到学生端选泡泡状态');
           }, 500);
         }
       }
