@@ -42,20 +42,30 @@ PORT=5000
 
 ### 2. 准备数据库
 
-```bash
-# 登录MySQL
-mysql -u root -p
+#### 方式1：首次初始化（推荐）
 
-# 执行初始化脚本
-source /Users/mac/python/AI_assisstant/psychological_platform/database/init.sql
-```
-
-或者直接执行：
 ```bash
+# 直接执行初始化脚本（会自动处理重复数据）
 mysql -u root -p < psychological_platform/database/init.sql
 ```
 
-**如果数据库已存在，可以跳过此步骤。**
+或者登录MySQL后执行：
+```bash
+mysql -u root -p
+source /Users/mac/python/AI_assisstant/psychological_platform/database/init.sql
+```
+
+**注意**：脚本已使用 `INSERT IGNORE`，可以安全地重复执行，不会报错。
+
+#### 方式2：重置数据库（会删除所有数据）
+
+如果需要完全重置数据库：
+```bash
+mysql -u root -p < psychological_platform/database/reset_database.sql
+mysql -u root -p < psychological_platform/database/init.sql
+```
+
+**如果数据库已存在且数据正常，可以跳过此步骤。**
 
 ### 3. 启动后端服务
 

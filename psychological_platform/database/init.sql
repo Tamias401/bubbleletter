@@ -3,6 +3,12 @@ CREATE DATABASE IF NOT EXISTS psychological_platform CHARACTER SET utf8mb4 COLLA
 
 USE psychological_platform;
 
+-- 如果表已存在，先删除（可选，谨慎使用）
+-- DROP TABLE IF EXISTS replies;
+-- DROP TABLE IF EXISTS questions;
+-- DROP TABLE IF EXISTS categories;
+-- DROP TABLE IF EXISTS users;
+
 -- 用户表（学生和教师）
 CREATE TABLE IF NOT EXISTS users (
     id INT PRIMARY KEY AUTO_INCREMENT,
@@ -56,8 +62,8 @@ CREATE TABLE IF NOT EXISTS replies (
     INDEX idx_teacher_id (teacher_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 插入默认分类
-INSERT INTO categories (name, description) VALUES
+-- 插入默认分类（如果不存在）
+INSERT IGNORE INTO categories (name, description) VALUES
 ('学习压力', '关于学习方面的心理压力问题'),
 ('人际关系', '关于同学、朋友、家庭等人际关系问题'),
 ('情感困扰', '关于情感、恋爱等方面的问题'),
@@ -69,4 +75,6 @@ INSERT INTO categories (name, description) VALUES
 -- 学生账号：student1, student2
 -- 教师账号：teacher1, teacher2
 -- 注意：实际使用时需要通过注册接口创建用户，这里仅作示例
+
+
 
