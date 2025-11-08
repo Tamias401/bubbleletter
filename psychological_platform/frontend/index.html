@@ -478,132 +478,18 @@
       return data;
     }
 
-    // 学生端入口 - 自动使用学生账号登录
-    document.getElementById('student-entry').addEventListener('click', async () => {
-      try {
-        showFeedback('正在切换到学生模式...', 'success');
-        
-        // 先尝试注册学生账号（如果已存在会失败，但没关系）
-        try {
-          await fetch(`${API_BASE_URL}/register`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-              username: 'student1',
-              password: '123456',
-              role: 'student',
-              real_name: '学生',
-              email: 'student@example.com'
-            })
-          });
-        } catch (e) {
-          // 注册失败可能是账号已存在，继续尝试登录
-          console.log('注册学生账号（可能已存在）:', e);
-        }
-        
-        // 尝试登录学生账号
-        const loginResponse = await fetch(`${API_BASE_URL}/login`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            username: 'student1',
-            password: '123456'
-          })
-        });
-        
-        if (loginResponse.ok) {
-          const loginData = await loginResponse.json();
-          currentToken = loginData.access_token;
-          localStorage.setItem('token', currentToken);
-          console.log('学生账号登录成功:', loginData.user);
-          
-          // 重新初始化WebSocket
-          if (socket) {
-            socket.disconnect();
-          }
-          initWebSocket();
-          
-          // 切换到学生页面
-          document.getElementById('entry-page').classList.add('opacity-0');
-          setTimeout(() => {
-            document.getElementById('entry-page').classList.add('hidden');
-            const studentPage = document.getElementById('student-page');
-            studentPage.classList.remove('hidden');
-            setTimeout(() => {
-              studentPage.classList.remove('opacity-0');
-              studentPage.classList.add('opacity-100');
-              showFeedback('已切换到学生模式', 'success');
-            }, 100);
-          }, 500);
-        } else {
-          // 登录失败，尝试重新注册
-          const errorData = await loginResponse.json().catch(() => ({ error: '登录失败' }));
-          console.error('学生登录失败:', errorData);
-          
-          try {
-            const registerResponse = await fetch(`${API_BASE_URL}/register`, {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json'
-              },
-              body: JSON.stringify({
-                username: 'student1',
-                password: '123456',
-                role: 'student',
-                real_name: '学生',
-                email: 'student@example.com'
-              })
-            });
-            
-            if (registerResponse.ok) {
-              // 注册成功，再次尝试登录
-              const retryLogin = await fetch(`${API_BASE_URL}/login`, {
-                method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                  username: 'student1',
-                  password: '123456'
-                })
-              });
-              
-              if (retryLogin.ok) {
-                const loginData = await retryLogin.json();
-                currentToken = loginData.access_token;
-                localStorage.setItem('token', currentToken);
-                initWebSocket();
-                
-                document.getElementById('entry-page').classList.add('opacity-0');
-                setTimeout(() => {
-                  document.getElementById('entry-page').classList.add('hidden');
-                  const studentPage = document.getElementById('student-page');
-                  studentPage.classList.remove('hidden');
-                  setTimeout(() => {
-                    studentPage.classList.remove('opacity-0');
-                    studentPage.classList.add('opacity-100');
-                    showFeedback('学生账号已创建并登录', 'success');
-                  }, 100);
-                }, 500);
-              } else {
-                showFeedback('学生模式初始化失败，请检查后端服务', 'warning');
-              }
-            } else {
-              showFeedback('学生模式初始化失败，请检查后端服务', 'warning');
-            }
-          } catch (regError) {
-            console.error('重新注册失败:', regError);
-            showFeedback('学生模式初始化失败: ' + regError.message, 'warning');
-          }
-        }
-      } catch (error) {
-        console.error('切换到学生模式失败:', error);
-        showFeedback('切换到学生模式失败: ' + error.message, 'warning');
-      }
+    // 页面切换逻辑
+    document.getElementById('student-entry').addEventListener('click', () => {
+      document.getElementById('entry-page').classList.add('opacity-0');
+      setTimeout(() => {
+        document.getElementById('entry-page').classList.add('hidden');
+        const studentPage = document.getElementById('student-page');
+        studentPage.classList.remove('hidden');
+        setTimeout(() => {
+          studentPage.classList.remove('opacity-0');
+          studentPage.classList.add('opacity-100');
+        }, 100);
+      }, 500);
     });
 
     // 教师端入口 - 直接切换到教师模式（自动创建账号并登录）
@@ -779,16 +665,11 @@
       }, 500);
     });
 
-    // AI回复页返回按钮（使用事件委托，确保动态创建的元素也能响应）
+    // 新增：AI回复页返回按钮（使用事件委托，确保动态创建的元素也能响应）
     document.addEventListener('click', (e) => {
-      // 检查是否点击了返回按钮或其子元素
-      const letterBackBtn = e.target.closest('#letter-back');
-      if (letterBackBtn) {
-        e.preventDefault();
-        e.stopPropagation();
-        console.log('点击了AI回复页返回按钮');
+      if (e.target.closest('#letter-back')) {
         const aiLetterPage = document.getElementById('ai-letter-page');
-        if (aiLetterPage && !aiLetterPage.classList.contains('hidden')) {
+        if (aiLetterPage) {
           aiLetterPage.classList.add('opacity-0');
           setTimeout(() => {
             aiLetterPage.classList.add('hidden');
@@ -1123,14 +1004,9 @@
 
     // 关闭AI回复页（使用事件委托，确保动态创建的元素也能响应）
     document.addEventListener('click', (e) => {
-      // 检查是否点击了关闭按钮或其子元素
-      const closeLetterBtn = e.target.closest('#close-letter');
-      if (closeLetterBtn) {
-        e.preventDefault();
-        e.stopPropagation();
-        console.log('点击了AI回复页关闭按钮');
+      if (e.target.closest('#close-letter')) {
         const aiLetterPage = document.getElementById('ai-letter-page');
-        if (aiLetterPage && !aiLetterPage.classList.contains('hidden')) {
+        if (aiLetterPage) {
           aiLetterPage.classList.add('opacity-0');
           setTimeout(() => {
             aiLetterPage.classList.add('hidden');
@@ -1140,7 +1016,6 @@
             }
           }, 500);
         }
-      }
       }
     });
 
