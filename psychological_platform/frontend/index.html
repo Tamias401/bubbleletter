@@ -650,6 +650,7 @@
           const loginData = await loginResponse.json();
           currentToken = loginData.access_token;
           localStorage.setItem('token', currentToken);
+          const teacherName = loginData.user?.real_name || loginData.user?.username || 'teacher1';
           console.log('教师账号登录成功:', loginData.user);
           
           // 重新初始化WebSocket
@@ -666,7 +667,7 @@
             setTimeout(() => {
               document.getElementById('teacher-page').classList.add('opacity-100');
               loadTeacherData();
-              showFeedback('已切换到教师模式', 'success');
+              showFeedback(`教师${teacherName}登录成功！`, 'success');
             }, 100);
           }, 500);
         } else {
@@ -707,6 +708,7 @@
                 const loginData = await retryLogin.json();
                 currentToken = loginData.access_token;
                 localStorage.setItem('token', currentToken);
+                const teacherName = loginData.user?.real_name || loginData.user?.username || 'teacher1';
                 initWebSocket();
                 
                 document.getElementById('entry-page').classList.add('opacity-0');
@@ -716,7 +718,7 @@
                   setTimeout(() => {
                     document.getElementById('teacher-page').classList.add('opacity-100');
                     loadTeacherData();
-                    showFeedback('教师账号已创建并登录', 'success');
+                    showFeedback(`教师${teacherName}登录成功！`, 'success');
                   }, 100);
                 }, 500);
               } else {
