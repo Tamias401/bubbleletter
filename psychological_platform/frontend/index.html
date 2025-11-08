@@ -664,6 +664,8 @@
       showFeedback('正在提交...', 'success');
       
       try {
+        console.log('开始提交问题，情绪类型:', emotion, '内容长度:', content.length);
+        
         // 调用后端API提交问题
         const response = await apiRequest('/questions', {
           method: 'POST',
@@ -673,21 +675,40 @@
           })
         });
         
+        console.log('API响应:', response);
+        
+        if (!response || !response.question) {
+          throw new Error('服务器响应格式错误');
+        }
+        
         currentQuestionId = response.question.id;
         const aiReply = response.ai_reply || null;
         
-        console.log('提交成功，AI回复:', aiReply);
-        console.log('问题ID:', currentQuestionId);
+        console.log('提交成功！问题ID:', currentQuestionId);
+        console.log('AI回复:', aiReply ? aiReply.substring(0, 100) + '...' : '无AI回复');
         
         // 先获取位置信息（在关闭信封页之前）
         const envelope = document.getElementById('envelope');
+        if (!envelope) {
+          console.error('找不到envelope元素');
+          throw new Error('页面元素缺失');
+        }
+        
+        if (!currentBubble) {
+          console.error('currentBubble为空');
+          throw new Error('泡泡信息丢失');
+        }
+        
         const bubbleRect = currentBubble.getBoundingClientRect();
         const envelopeRect = envelope.getBoundingClientRect();
+        
+        console.log('位置信息获取成功，准备关闭信封页');
         
         // 关闭信封页
         document.getElementById('envelope-page').classList.add('opacity-0');
         setTimeout(() => {
           document.getElementById('envelope-page').classList.add('hidden');
+          console.log('信封页已关闭，开始动画');
           
           // 触发信封飞回泡泡动画
           // 临时创建一个信封动画元素
@@ -716,85 +737,155 @@
             
             // 移除动画元素并显示AI回复页
             setTimeout(() => {
-              if (document.body.contains(animateEnvelope)) {
-                document.body.removeChild(animateEnvelope);
+              try {
+                if (document.body.contains(animateEnvelope)) {
+                  document.body.removeChild(animateEnvelope);
+                }
+                
+                console.log('动画完成，准备显示AI回复页');
+                console.log('aiReply:', aiReply ? '有回复' : '无回复，将使用降级方案');
+                
+                // 显示AI回复页（使用后端返回的AI回复）
+                // 无论aiReply是否为null，都显示AI回复页（会使用降级方案）
+                showAIResponse(aiReply);
+              } catch (err) {
+                console.error('显示AI回复页时出错:', err);
+                showFeedback('显示AI回复失败: ' + err.message, 'warning');
               }
-              
-              // 显示AI回复页（使用后端返回的AI回复）
-              // 无论aiReply是否为null，都显示AI回复页（会使用降级方案）
-              console.log('准备显示AI回复页，aiReply:', aiReply);
-              showAIResponse(aiReply);
             }, 1000);
           }, 100);
         }, 500);
       } catch (error) {
         console.error('提交问题失败:', error);
+        console.error('错误堆栈:', error.stack);
         showFeedback('提交失败: ' + error.message, 'warning');
       }
     });
 
     // 显示AI回复
     function showAIResponse(aiReply = null) {
-      console.log('showAIResponse被调用，aiReply:', aiReply);
+      console.log('========== showAIResponse 开始 ==========');
+      console.log('aiReply:', aiReply ? aiReply.substring(0, 100) + '...' : 'null');
       console.log('currentBubble:', currentBubble);
       
-      if (!currentBubble) {
-        console.error('currentBubble为空，无法显示AI回复');
-        showFeedback('无法显示AI回复：缺少泡泡信息', 'warning');
-        return;
+      try {
+        if (!currentBubble) {
+          console.error('❌ currentBubble为空，无法显示AI回复');
+          showFeedback('无法显示AI回复：缺少泡泡信息', 'warning');
+          return;
+        }
+        
+        const color = currentBubble.dataset.color;
+        const emotion = currentBubble.dataset.emotion;
+        
+        console.log('✅ 情绪类型:', emotion, '颜色:', color);
+        
+        // 如果没有AI回复，使用预设回复（降级方案）
+        const fallbackResponses = {
+          '学业压力': '同学你好～ 感受到你在学业上的压力，这是非常正常的哦！试着把大目标拆分成小任务，每天完成一点点，就不会觉得那么有压力啦。如果遇到具体的难题，不妨和老师或同学请教，不要独自承担。记得劳逸结合，适当放松才能提高学习效率呀～',
+          '人际矛盾': '人际关系中的小摩擦很常见呢！试着站在对方的角度想一想，或许能理解彼此的想法。如果有误会，不妨找个合适的时机坦诚沟通，很多矛盾都是因为没有说开哦。如果暂时不想沟通，也可以给自己和对方一点空间，时间会慢慢化解很多不愉快～',
+          '情绪低落': '听到你现在情绪不太好，真的很心疼呢～ 允许自己有低落的情绪，不用强迫自己立刻好起来。可以试着做一些能让自己放松的事情，比如听喜欢的歌、散步、或者做点深呼吸。如果情绪持续低落，记得你不是一个人，随时可以向身边信任的人或老师倾诉呀～',
+          '家庭困扰': '家庭中的小矛盾总是让人很烦恼呢！试着和家人坐下来好好沟通，把你的想法和感受坦诚地告诉他们，家人之间最重要的就是互相理解。如果暂时无法沟通，也可以先做好自己，给彼此一点时间和空间。记住，你值得被爱和尊重，不要因为家庭的事情否定自己呀～',
+          '自我认同': '每个人都是独一无二的呀！不要总是拿自己和别人比较，试着关注自己的优点和进步，慢慢建立自信。如果有自己想做的事情，就勇敢去尝试，即使遇到挫折也是成长的一部分。你不需要成为别人眼中的完美样子，做真实的自己就很好呀～'
+        };
+        
+        // 设置AI信件样式
+        const aiLetter = document.getElementById('ai-letter');
+        const letterHeader = document.getElementById('letter-header');
+        const aiContent = document.getElementById('ai-response-content');
+        const optionA = document.getElementById('option-a');
+        const optionB = document.getElementById('option-b');
+        const optionC = document.getElementById('option-c');
+        
+        console.log('检查元素:', {
+          aiLetter: !!aiLetter,
+          letterHeader: !!letterHeader,
+          aiContent: !!aiContent,
+          optionA: !!optionA,
+          optionB: !!optionB,
+          optionC: !!optionC
+        });
+        
+        if (!aiLetter || !letterHeader || !aiContent) {
+          console.error('❌ AI回复页元素不存在');
+          showFeedback('无法显示AI回复：页面元素缺失', 'warning');
+          return;
+        }
+        
+        // 设置样式
+        try {
+          aiLetter.style.backgroundColor = `var(--tw-color-macaron-${color})`;
+          letterHeader.style.backgroundColor = `var(--tw-color-accent-${color})/30`;
+          aiContent.style.color = `var(--tw-color-accent-${color})/80`;
+          if (optionA) {
+            optionA.style.backgroundColor = `var(--tw-color-accent-${color})/20`;
+            optionA.style.color = `var(--tw-color-accent-${color})/80`;
+          }
+          if (optionB) {
+            optionB.style.backgroundColor = `var(--tw-color-accent-${color})/20`;
+            optionB.style.color = `var(--tw-color-accent-${color})/80`;
+          }
+          if (optionC) {
+            optionC.style.backgroundColor = `var(--tw-color-accent-${color})/20`;
+            optionC.style.color = `var(--tw-color-accent-${color})/80`;
+          }
+          console.log('✅ 样式设置完成');
+        } catch (styleError) {
+          console.error('设置样式时出错:', styleError);
+        }
+        
+        // 设置回复内容（优先使用后端返回的AI回复）
+        const replyText = aiReply || fallbackResponses[emotion] || '感谢你的倾诉，我们会认真对待你的问题。';
+        aiContent.textContent = replyText;
+        console.log('✅ AI回复内容已设置，长度:', replyText.length);
+        console.log('内容预览:', replyText.substring(0, 100) + '...');
+        
+        // 显示AI回复页
+        const aiLetterPage = document.getElementById('ai-letter-page');
+        if (!aiLetterPage) {
+          console.error('❌ ai-letter-page元素不存在');
+          showFeedback('无法显示AI回复：页面元素缺失', 'warning');
+          return;
+        }
+        
+        console.log('准备显示AI回复页，当前状态:', {
+          hasHidden: aiLetterPage.classList.contains('hidden'),
+          hasOpacity0: aiLetterPage.classList.contains('opacity-0'),
+          hasOpacity100: aiLetterPage.classList.contains('opacity-100')
+        });
+        
+        // 移除hidden和opacity-0，确保页面可见
+        aiLetterPage.classList.remove('hidden');
+        aiLetterPage.classList.remove('opacity-0');
+        
+        // 强制显示（确保z-index足够高）
+        aiLetterPage.style.display = 'flex';
+        aiLetterPage.style.opacity = '0';
+        aiLetterPage.style.zIndex = '50';
+        
+        console.log('✅ 页面类已更新，等待动画');
+        
+        // 使用requestAnimationFrame确保DOM更新后再添加opacity-100
+        requestAnimationFrame(() => {
+          setTimeout(() => {
+            aiLetterPage.style.opacity = '1';
+            aiLetterPage.classList.add('opacity-100');
+            console.log('✅ AI回复页已显示！');
+            console.log('页面最终状态:', {
+              display: window.getComputedStyle(aiLetterPage).display,
+              opacity: window.getComputedStyle(aiLetterPage).opacity,
+              zIndex: window.getComputedStyle(aiLetterPage).zIndex,
+              visibility: window.getComputedStyle(aiLetterPage).visibility
+            });
+          }, 50);
+        });
+      } catch (error) {
+        console.error('❌ showAIResponse执行出错:', error);
+        console.error('错误堆栈:', error.stack);
+        showFeedback('显示AI回复时出错: ' + error.message, 'warning');
       }
       
-      const color = currentBubble.dataset.color;
-      const emotion = currentBubble.dataset.emotion;
-      
-      console.log('情绪类型:', emotion, '颜色:', color);
-      
-      // 如果没有AI回复，使用预设回复（降级方案）
-      const fallbackResponses = {
-        '学业压力': '同学你好～ 感受到你在学业上的压力，这是非常正常的哦！试着把大目标拆分成小任务，每天完成一点点，就不会觉得那么有压力啦。如果遇到具体的难题，不妨和老师或同学请教，不要独自承担。记得劳逸结合，适当放松才能提高学习效率呀～',
-        '人际矛盾': '人际关系中的小摩擦很常见呢！试着站在对方的角度想一想，或许能理解彼此的想法。如果有误会，不妨找个合适的时机坦诚沟通，很多矛盾都是因为没有说开哦。如果暂时不想沟通，也可以给自己和对方一点空间，时间会慢慢化解很多不愉快～',
-        '情绪低落': '听到你现在情绪不太好，真的很心疼呢～ 允许自己有低落的情绪，不用强迫自己立刻好起来。可以试着做一些能让自己放松的事情，比如听喜欢的歌、散步、或者做点深呼吸。如果情绪持续低落，记得你不是一个人，随时可以向身边信任的人或老师倾诉呀～',
-      '家庭困扰': '家庭中的小矛盾总是让人很烦恼呢！试着和家人坐下来好好沟通，把你的想法和感受坦诚地告诉他们，家人之间最重要的就是互相理解。如果暂时无法沟通，也可以先做好自己，给彼此一点时间和空间。记住，你值得被爱和尊重，不要因为家庭的事情否定自己呀～',
-        '自我认同': '每个人都是独一无二的呀！不要总是拿自己和别人比较，试着关注自己的优点和进步，慢慢建立自信。如果有自己想做的事情，就勇敢去尝试，即使遇到挫折也是成长的一部分。你不需要成为别人眼中的完美样子，做真实的自己就很好呀～'
-      };
-      
-      // 设置AI信件样式
-      const aiLetter = document.getElementById('ai-letter');
-      const letterHeader = document.getElementById('letter-header');
-      const aiContent = document.getElementById('ai-response-content');
-      const optionA = document.getElementById('option-a');
-      const optionB = document.getElementById('option-b');
-      const optionC = document.getElementById('option-c');
-      
-      if (!aiLetter || !letterHeader || !aiContent) {
-        console.error('AI回复页元素不存在');
-        showFeedback('无法显示AI回复：页面元素缺失', 'warning');
-        return;
-      }
-      
-      aiLetter.style.backgroundColor = `var(--tw-color-macaron-${color})`;
-      letterHeader.style.backgroundColor = `var(--tw-color-accent-${color})/30`;
-      aiContent.style.color = `var(--tw-color-accent-${color})/80`;
-      optionA.style.backgroundColor = `var(--tw-color-accent-${color})/20`;
-      optionA.style.color = `var(--tw-color-accent-${color})/80`;
-      optionB.style.backgroundColor = `var(--tw-color-accent-${color})/20`;
-      optionB.style.color = `var(--tw-color-accent-${color})/80`;
-      optionC.style.backgroundColor = `var(--tw-color-accent-${color})/20`;
-      optionC.style.color = `var(--tw-color-accent-${color})/80`;
-      
-      // 设置回复内容（优先使用后端返回的AI回复）
-      const replyText = aiReply || fallbackResponses[emotion] || '感谢你的倾诉，我们会认真对待你的问题。';
-      aiContent.textContent = replyText;
-      console.log('AI回复内容已设置:', replyText.substring(0, 50) + '...');
-      
-      // 显示AI回复页
-      const aiLetterPage = document.getElementById('ai-letter-page');
-      aiLetterPage.classList.remove('hidden');
-      aiLetterPage.classList.remove('opacity-0');
-      setTimeout(() => {
-        aiLetterPage.classList.add('opacity-100');
-        console.log('AI回复页已显示');
-      }, 100);
+      console.log('========== showAIResponse 结束 ==========');
     }
 
     // 关闭AI回复页
