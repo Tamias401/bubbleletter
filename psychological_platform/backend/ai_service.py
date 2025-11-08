@@ -54,19 +54,10 @@ class AIService:
 1. 语气温和、亲切，像朋友一样
 2. 理解学生的感受，给予共情
 3. 提供具体、可操作的建议
-4. 字数控制在150-200字左右
+4. 字数不用太多。
 5. 使用"你"而不是"您"，更亲切
 6. 可以适当使用"～"、"呀"等语气词，让回复更温暖
 """
-        
-        # 记录请求信息
-        logger.info("=" * 80)
-        logger.info(f"【AI回复生成请求】")
-        logger.info(f"情绪类型: {emotion_type}")
-        logger.info(f"学生倾诉内容: {student_content}")
-        logger.info(f"系统提示词: {system_prompt}")
-        logger.info(f"用户提示词: {user_prompt}")
-        logger.info("=" * 80)
         
         try:
             response = self.client.chat.completions.create(
@@ -77,7 +68,7 @@ class AIService:
                 ],
                 stream=False,
                 temperature=0.7,  # 适中的创造性
-                max_tokens=500
+                max_tokens=2048
             )
             
             ai_reply = response.choices[0].message.content.strip()
