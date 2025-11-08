@@ -166,7 +166,7 @@
   </div>
 
   <!-- 学生端 - AI回复信件 -->
-  <div id="ai-letter-page" class="hidden fixed inset-0 bg-macaron-white/90 backdrop-blur-sm flex items-center justify-center z-50 transition-all duration-700">
+  <div id="ai-letter-page" class="hidden opacity-0 fixed inset-0 bg-macaron-white/90 backdrop-blur-sm flex items-center justify-center z-50 transition-all duration-700">
     <div class="absolute top-6 left-6 z-10">
       <button id="letter-back" class="w-12 h-12 rounded-full bg-white/70 flex items-center justify-center bubble-shadow transition-all duration-300 hover:scale-110">
         <i class="fa fa-arrow-left text-accent-blue/70"></i>
@@ -677,6 +677,12 @@
         const aiReply = response.ai_reply || null;
         
         console.log('提交成功，AI回复:', aiReply);
+        console.log('问题ID:', currentQuestionId);
+        
+        // 先获取位置信息（在关闭信封页之前）
+        const envelope = document.getElementById('envelope');
+        const bubbleRect = currentBubble.getBoundingClientRect();
+        const envelopeRect = envelope.getBoundingClientRect();
         
         // 关闭信封页
         document.getElementById('envelope-page').classList.add('opacity-0');
@@ -684,10 +690,6 @@
           document.getElementById('envelope-page').classList.add('hidden');
           
           // 触发信封飞回泡泡动画
-          const envelope = document.getElementById('envelope');
-          const bubbleRect = currentBubble.getBoundingClientRect();
-          const envelopeRect = envelope.getBoundingClientRect();
-          
           // 临时创建一个信封动画元素
           const animateEnvelope = document.createElement('div');
           animateEnvelope.style.position = 'fixed';
@@ -695,8 +697,8 @@
           animateEnvelope.style.left = `${envelopeRect.left}px`;
           animateEnvelope.style.width = `${envelopeRect.width}px`;
           animateEnvelope.style.height = `${envelopeRect.height}px`;
-          animateEnvelope.style.borderRadius = '3xl';
-          animateEnvelope.style.backgroundColor = envelope.style.backgroundColor;
+          animateEnvelope.style.borderRadius = '24px';
+          animateEnvelope.style.backgroundColor = envelope.style.backgroundColor || 'rgba(255, 255, 255, 0.9)';
           animateEnvelope.style.zIndex = '60';
           animateEnvelope.style.transition = 'all 1s cubic-bezier(0.2, 0.8, 0.2, 1)';
           document.body.appendChild(animateEnvelope);
@@ -712,12 +714,15 @@
             // 泡泡闪烁
             currentBubble.classList.add('animate-blink');
             
-            // 移除动画元素
+            // 移除动画元素并显示AI回复页
             setTimeout(() => {
-              document.body.removeChild(animateEnvelope);
+              if (document.body.contains(animateEnvelope)) {
+                document.body.removeChild(animateEnvelope);
+              }
               
               // 显示AI回复页（使用后端返回的AI回复）
               // 无论aiReply是否为null，都显示AI回复页（会使用降级方案）
+              console.log('准备显示AI回复页，aiReply:', aiReply);
               showAIResponse(aiReply);
             }, 1000);
           }, 100);
@@ -730,15 +735,26 @@
 
     // 显示AI回复
     function showAIResponse(aiReply = null) {
+      console.log('showAIResponse被调用，aiReply:', aiReply);
+      console.log('currentBubble:', currentBubble);
+      
+      if (!currentBubble) {
+        console.error('currentBubble为空，无法显示AI回复');
+        showFeedback('无法显示AI回复：缺少泡泡信息', 'warning');
+        return;
+      }
+      
       const color = currentBubble.dataset.color;
       const emotion = currentBubble.dataset.emotion;
+      
+      console.log('情绪类型:', emotion, '颜色:', color);
       
       // 如果没有AI回复，使用预设回复（降级方案）
       const fallbackResponses = {
         '学业压力': '同学你好～ 感受到你在学业上的压力，这是非常正常的哦！试着把大目标拆分成小任务，每天完成一点点，就不会觉得那么有压力啦。如果遇到具体的难题，不妨和老师或同学请教，不要独自承担。记得劳逸结合，适当放松才能提高学习效率呀～',
         '人际矛盾': '人际关系中的小摩擦很常见呢！试着站在对方的角度想一想，或许能理解彼此的想法。如果有误会，不妨找个合适的时机坦诚沟通，很多矛盾都是因为没有说开哦。如果暂时不想沟通，也可以给自己和对方一点空间，时间会慢慢化解很多不愉快～',
         '情绪低落': '听到你现在情绪不太好，真的很心疼呢～ 允许自己有低落的情绪，不用强迫自己立刻好起来。可以试着做一些能让自己放松的事情，比如听喜欢的歌、散步、或者做点深呼吸。如果情绪持续低落，记得你不是一个人，随时可以向身边信任的人或老师倾诉呀～',
-        '家庭困扰': '家庭中的小矛盾总是让人很烦恼呢！试着和家人坐下来好好沟通，把你的想法和感受坦诚地告诉他们，家人之间最重要的就是互相理解。如果暂时无法沟通，也可以先做好自己，给彼此一点时间和空间。记住，你值得被爱和尊重，不要因为家庭的事情否定自己呀～',
+      '家庭困扰': '家庭中的小矛盾总是让人很烦恼呢！试着和家人坐下来好好沟通，把你的想法和感受坦诚地告诉他们，家人之间最重要的就是互相理解。如果暂时无法沟通，也可以先做好自己，给彼此一点时间和空间。记住，你值得被爱和尊重，不要因为家庭的事情否定自己呀～',
         '自我认同': '每个人都是独一无二的呀！不要总是拿自己和别人比较，试着关注自己的优点和进步，慢慢建立自信。如果有自己想做的事情，就勇敢去尝试，即使遇到挫折也是成长的一部分。你不需要成为别人眼中的完美样子，做真实的自己就很好呀～'
       };
       
@@ -749,6 +765,12 @@
       const optionA = document.getElementById('option-a');
       const optionB = document.getElementById('option-b');
       const optionC = document.getElementById('option-c');
+      
+      if (!aiLetter || !letterHeader || !aiContent) {
+        console.error('AI回复页元素不存在');
+        showFeedback('无法显示AI回复：页面元素缺失', 'warning');
+        return;
+      }
       
       aiLetter.style.backgroundColor = `var(--tw-color-macaron-${color})`;
       letterHeader.style.backgroundColor = `var(--tw-color-accent-${color})/30`;
@@ -761,12 +783,17 @@
       optionC.style.color = `var(--tw-color-accent-${color})/80`;
       
       // 设置回复内容（优先使用后端返回的AI回复）
-      aiContent.textContent = aiReply || fallbackResponses[emotion] || '感谢你的倾诉，我们会认真对待你的问题。';
+      const replyText = aiReply || fallbackResponses[emotion] || '感谢你的倾诉，我们会认真对待你的问题。';
+      aiContent.textContent = replyText;
+      console.log('AI回复内容已设置:', replyText.substring(0, 50) + '...');
       
       // 显示AI回复页
-      document.getElementById('ai-letter-page').classList.remove('hidden');
+      const aiLetterPage = document.getElementById('ai-letter-page');
+      aiLetterPage.classList.remove('hidden');
+      aiLetterPage.classList.remove('opacity-0');
       setTimeout(() => {
-        document.getElementById('ai-letter-page').classList.add('opacity-100');
+        aiLetterPage.classList.add('opacity-100');
+        console.log('AI回复页已显示');
       }, 100);
     }
 
