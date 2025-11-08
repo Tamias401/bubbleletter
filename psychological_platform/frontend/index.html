@@ -790,12 +790,18 @@
         console.log('点击了AI回复页返回按钮');
         
         const aiLetterPage = document.getElementById('ai-letter-page');
-        if (aiLetterPage && !aiLetterPage.classList.contains('hidden')) {
+        // 检查页面是否可见（通过检查display样式和hidden类）
+        const isVisible = aiLetterPage && 
+                         !aiLetterPage.classList.contains('hidden') && 
+                         window.getComputedStyle(aiLetterPage).display !== 'none';
+        
+        if (isVisible) {
           // 关闭AI回复页
           aiLetterPage.classList.add('opacity-0');
           setTimeout(() => {
             aiLetterPage.classList.add('hidden');
             aiLetterPage.style.display = 'none';
+            aiLetterPage.classList.remove('opacity-100');
             
             // 移除泡泡闪烁效果
             if (currentBubble) {
@@ -1149,12 +1155,18 @@
         console.log('点击了AI回复页关闭按钮');
         
         const aiLetterPage = document.getElementById('ai-letter-page');
-        if (aiLetterPage && !aiLetterPage.classList.contains('hidden')) {
+        // 检查页面是否可见（通过检查display样式和hidden类）
+        const isVisible = aiLetterPage && 
+                         !aiLetterPage.classList.contains('hidden') && 
+                         window.getComputedStyle(aiLetterPage).display !== 'none';
+        
+        if (isVisible) {
           // 关闭AI回复页
           aiLetterPage.classList.add('opacity-0');
           setTimeout(() => {
             aiLetterPage.classList.add('hidden');
             aiLetterPage.style.display = 'none';
+            aiLetterPage.classList.remove('opacity-100');
             
             // 移除泡泡闪烁效果
             if (currentBubble) {
@@ -1180,10 +1192,13 @@
 
     // 选项A：感觉好多了
     document.getElementById('option-a').addEventListener('click', () => {
+      const aiLetterPage = document.getElementById('ai-letter-page');
       // 关闭AI回复页
-      document.getElementById('ai-letter-page').classList.add('opacity-0');
+      aiLetterPage.classList.add('opacity-0');
       setTimeout(() => {
-        document.getElementById('ai-letter-page').classList.add('hidden');
+        aiLetterPage.classList.add('hidden');
+        aiLetterPage.style.display = 'none';
+        aiLetterPage.classList.remove('opacity-100');
         
         // 显示徽章奖励动画
         const bubbleRect = currentBubble.getBoundingClientRect();
@@ -1216,6 +1231,17 @@
             
             // 移除泡泡闪烁效果
             currentBubble.classList.remove('animate-blink');
+            
+            // 确保学生端页面可见
+            const studentPage = document.getElementById('student-page');
+            if (studentPage) {
+              studentPage.classList.remove('hidden');
+              studentPage.style.display = 'block';
+              setTimeout(() => {
+                studentPage.classList.remove('opacity-0');
+                studentPage.classList.add('opacity-100');
+              }, 50);
+            }
           }, 800);
         }, 100);
       }, 500);
@@ -1234,16 +1260,30 @@
           method: 'POST'
         });
         
+        const aiLetterPage = document.getElementById('ai-letter-page');
         // 关闭AI回复页
-        document.getElementById('ai-letter-page').classList.add('opacity-0');
+        aiLetterPage.classList.add('opacity-0');
         setTimeout(() => {
-          document.getElementById('ai-letter-page').classList.add('hidden');
+          aiLetterPage.classList.add('hidden');
+          aiLetterPage.style.display = 'none';
+          aiLetterPage.classList.remove('opacity-100');
           
           // 显示反馈
           showFeedback('反馈已收到，将同步给老师～', 'success');
           
           // 移除泡泡闪烁效果
           currentBubble.classList.remove('animate-blink');
+          
+          // 确保学生端页面可见
+          const studentPage = document.getElementById('student-page');
+          if (studentPage) {
+            studentPage.classList.remove('hidden');
+            studentPage.style.display = 'block';
+            setTimeout(() => {
+              studentPage.classList.remove('opacity-0');
+              studentPage.classList.add('opacity-100');
+            }, 50);
+          }
         }, 500);
       } catch (error) {
         console.error('转发失败:', error);
@@ -1253,10 +1293,13 @@
 
     // 选项C：希望线下见面聊
     document.getElementById('option-c').addEventListener('click', () => {
+      const aiLetterPage = document.getElementById('ai-letter-page');
       // 关闭AI回复页
-      document.getElementById('ai-letter-page').classList.add('opacity-0');
+      aiLetterPage.classList.add('opacity-0');
       setTimeout(() => {
-        document.getElementById('ai-letter-page').classList.add('hidden');
+        aiLetterPage.classList.add('hidden');
+        aiLetterPage.style.display = 'none';
+        aiLetterPage.classList.remove('opacity-100');
         
         // 显示预约页面
         document.getElementById('appointment-page').classList.remove('hidden');
