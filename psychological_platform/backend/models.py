@@ -19,6 +19,7 @@ class User(db.Model):
     # 关系
     questions = db.relationship('Question', backref='student', lazy=True, foreign_keys='Question.student_id')
     replies = db.relationship('Reply', backref='teacher', lazy=True)
+    appointments = db.relationship('Appointment', backref='student', lazy=True)
     
     def to_dict(self):
         return {
@@ -56,12 +57,15 @@ class Question(db.Model):
     student_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False, index=True)
     category_id = db.Column(db.Integer, db.ForeignKey('categories.id'), nullable=False, index=True)
     content_encrypted = db.Column(db.Text, nullable=False)
+    ai_reply = db.Column(db.Text)  # AI生成的回复（不加密，因为AI回复是公开的）
+    forwarded_to_teacher = db.Column(db.Boolean, default=False)  # 是否已转发给教师
     status = db.Column(db.Enum('pending', 'answered', 'closed'), default='pending', index=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, index=True)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
     # 关系
     replies = db.relationship('Reply', backref='question', lazy=True, cascade='all, delete-orphan')
+    appointments = db.relationship('Appointment', backref='question', lazy=True)
     
     def to_dict(self, include_content=False, decrypted_content=None):
         data = {
@@ -70,6 +74,8 @@ class Question(db.Model):
             'category_id': self.category_id,
             'category_name': self.category.name if self.category else None,
             'status': self.status,
+            'ai_reply': self.ai_reply,
+            'forwarded_to_teacher': self.forwarded_to_teacher,
             'created_at': self.created_at.isoformat() if self.created_at else None,
             'updated_at': self.updated_at.isoformat() if self.updated_at else None,
             'reply_count': len(self.replies)
@@ -100,4 +106,31 @@ class Reply(db.Model):
         if include_content and decrypted_content:
             data['content'] = decrypted_content
         return data
+
+class Appointment(db.Model):
+    """预约模型"""
+    __tablename__ = 'appointments'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    student_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False, index=True)
+    question_id = db.Column(db.Integer, db.ForeignKey('questions.id'), nullable=True)
+    real_name = db.Column(db.String(50), nullable=False)
+    appointment_time = db.Column(db.String(50), nullable=False)  # 如"周一 14:00-14:30"
+    status = db.Column(db.Enum('pending', 'confirmed', 'cancelled', 'completed'), default='pending', index=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'student_id': self.student_id,
+            'question_id': self.question_id,
+            'real_name': self.real_name,
+            'appointment_time': self.appointment_time,
+            'status': self.status,
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+            'updated_at': self.updated_at.isoformat() if self.updated_at else None
+        }
+
+
 

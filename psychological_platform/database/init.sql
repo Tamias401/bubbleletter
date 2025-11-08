@@ -37,6 +37,8 @@ CREATE TABLE IF NOT EXISTS questions (
     student_id INT NOT NULL,
     category_id INT NOT NULL,
     content_encrypted TEXT NOT NULL,
+    ai_reply TEXT,  -- AI生成的回复
+    forwarded_to_teacher BOOLEAN DEFAULT FALSE,  -- 是否已转发给教师
     status ENUM('pending', 'answered', 'closed') DEFAULT 'pending',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -60,6 +62,23 @@ CREATE TABLE IF NOT EXISTS replies (
     FOREIGN KEY (teacher_id) REFERENCES users(id) ON DELETE CASCADE,
     INDEX idx_question_id (question_id),
     INDEX idx_teacher_id (teacher_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 预约表（新增）
+CREATE TABLE IF NOT EXISTS appointments (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    student_id INT NOT NULL,
+    question_id INT,  -- 关联的问题ID（可选）
+    real_name VARCHAR(50) NOT NULL,
+    appointment_time VARCHAR(50) NOT NULL,  -- 预约时段，如"周一 14:00-14:30"
+    status ENUM('pending', 'confirmed', 'cancelled', 'completed') DEFAULT 'pending',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (student_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (question_id) REFERENCES questions(id) ON DELETE SET NULL,
+    INDEX idx_student_id (student_id),
+    INDEX idx_status (status),
+    INDEX idx_appointment_time (appointment_time)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 插入默认分类（如果不存在）

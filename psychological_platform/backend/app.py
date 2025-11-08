@@ -10,9 +10,10 @@ from datetime import datetime
 import eventlet
 
 from config import Config
-from models import db, User, Category, Question, Reply
+from models import db, User, Category, Question, Reply, Appointment
 from encryption import init_encryption
 import encryption  # 导入模块以便访问更新后的全局变量
+from ai_service import ai_service
 
 # 初始化Flask应用
 app = Flask(__name__)
@@ -76,6 +77,31 @@ except Exception as e:
 
 # 存储在线教师连接
 online_teachers = {}
+
+# ==================== 工具函数 ====================
+
+def map_emotion_to_category(emotion_name: str) -> int:
+    """
+    将前端情绪类型映射到后端分类ID
+    情绪类型: 学业压力、人际矛盾、情绪低落、家庭困扰、自我认同
+    """
+    emotion_to_category = {
+        '学业压力': '学习压力',
+        '人际矛盾': '人际关系',
+        '情绪低落': '焦虑抑郁',
+        '家庭困扰': '其他',  # 或新增"家庭困扰"分类
+        '自我认同': '自我认知'
+    }
+    
+    category_name = emotion_to_category.get(emotion_name, '其他')
+    category = Category.query.filter_by(name=category_name).first()
+    
+    if category:
+        return category.id
+    else:
+        # 如果找不到，返回"其他"分类
+        other_category = Category.query.filter_by(name='其他').first()
+        return other_category.id if other_category else 1
 
 # ==================== 认证相关 ====================
 
@@ -166,11 +192,19 @@ def submit_question():
         if not data:
             return jsonify({'error': '请求体不能为空'}), 400
         
+        # 支持两种方式：直接传category_id，或传emotion_name（前端新设计）
         category_id = data.get('category_id')
+        emotion_name = data.get('emotion_name')  # 前端新设计的情绪类型
         content = data.get('content')
         
-        if not category_id or not content:
-            return jsonify({'error': '分类和内容不能为空'}), 400
+        if not content:
+            return jsonify({'error': '内容不能为空'}), 400
+        
+        # 如果传了emotion_name，映射到category_id
+        if emotion_name and not category_id:
+            category_id = map_emotion_to_category(emotion_name)
+        elif not category_id:
+            return jsonify({'error': '分类或情绪类型不能为空'}), 400
         
         # 验证分类是否存在
         category = Category.query.get(category_id)
@@ -202,6 +236,25 @@ def submit_question():
         )
         
         db.session.add(question)
+        db.session.flush()  # 获取question.id，但不提交
+        
+        # 生成AI回复
+        ai_reply = None
+        if emotion_name:
+            try:
+                print(f"开始生成AI回复，情绪类型: {emotion_name}")
+                ai_reply = ai_service.generate_ai_reply(emotion_name, content)
+                if ai_reply:
+                    question.ai_reply = ai_reply
+                    print(f"AI回复生成成功，长度: {len(ai_reply)}")
+                else:
+                    print("AI回复生成失败，返回None")
+            except Exception as e:
+                print(f"AI回复生成异常: {e}")
+                import traceback
+                traceback.print_exc()
+                # AI回复失败不影响问题提交
+        
         db.session.commit()
         
         # 通过WebSocket通知所有在线教师
@@ -214,7 +267,8 @@ def submit_question():
         
         return jsonify({
             'message': '问题提交成功',
-            'question': question.to_dict()
+            'question': question.to_dict(),
+            'ai_reply': ai_reply  # 返回AI回复
         }), 201
         
     except ValueError as e:
@@ -421,6 +475,224 @@ def handle_join_room(data):
     if room:
         join_room(room)
         emit('joined', {'room': room})
+
+# ==================== 问题转发相关 ====================
+
+@app.route('/api/questions/<int:question_id>/forward', methods=['POST'])
+@jwt_required()
+def forward_to_teacher(question_id):
+    """将问题匿名转发给教师"""
+    current_user_id = int(get_jwt_identity())
+    claims = get_jwt()
+    
+    if claims.get('role') != 'student':
+        return jsonify({'error': '只有学生可以转发问题'}), 403
+    
+    question = Question.query.get_or_404(question_id)
+    
+    # 权限检查：只能转发自己的问题
+    if question.student_id != current_user_id:
+        return jsonify({'error': '无权转发此问题'}), 403
+    
+    # 标记为已转发
+    question.forwarded_to_teacher = True
+    if question.status == 'pending':
+        question.status = 'pending'  # 保持pending状态，等待教师回复
+    
+    db.session.commit()
+    
+    # 通过WebSocket通知教师
+    try:
+        question_data = question.to_dict()
+        socketio.emit('forwarded_question', question_data, room='teachers')
+    except Exception as e:
+        print(f"WebSocket通知失败: {e}")
+    
+    return jsonify({
+        'message': '问题已转发给教师',
+        'question': question.to_dict()
+    }), 200
+
+# ==================== 预约相关 ====================
+
+@app.route('/api/appointments', methods=['POST'])
+@jwt_required()
+def create_appointment():
+    """创建预约"""
+    current_user_id = int(get_jwt_identity())
+    claims = get_jwt()
+    
+    if claims.get('role') != 'student':
+        return jsonify({'error': '只有学生可以创建预约'}), 403
+    
+    data = request.get_json()
+    real_name = data.get('real_name')
+    appointment_time = data.get('appointment_time')
+    question_id = data.get('question_id')  # 可选，关联的问题ID
+    
+    if not real_name or not appointment_time:
+        return jsonify({'error': '真实姓名和预约时段不能为空'}), 400
+    
+    # 验证问题是否存在（如果提供了question_id）
+    if question_id:
+        question = Question.query.get(question_id)
+        if not question or question.student_id != current_user_id:
+            return jsonify({'error': '问题不存在或无权访问'}), 403
+    
+    appointment = Appointment(
+        student_id=current_user_id,
+        question_id=question_id,
+        real_name=real_name,
+        appointment_time=appointment_time,
+        status='pending'
+    )
+    
+    db.session.add(appointment)
+    db.session.commit()
+    
+    # 通过WebSocket通知教师
+    try:
+        appointment_data = appointment.to_dict()
+        socketio.emit('new_appointment', appointment_data, room='teachers')
+    except Exception as e:
+        print(f"WebSocket通知失败: {e}")
+    
+    return jsonify({
+        'message': '预约创建成功',
+        'appointment': appointment.to_dict()
+    }), 201
+
+@app.route('/api/appointments', methods=['GET'])
+@jwt_required()
+def get_appointments():
+    """获取预约列表"""
+    current_user_id = int(get_jwt_identity())
+    claims = get_jwt()
+    role = claims.get('role')
+    
+    status = request.args.get('status')
+    
+    query = Appointment.query
+    
+    if role == 'student':
+        # 学生只能看自己的预约
+        query = query.filter_by(student_id=current_user_id)
+    elif role == 'teacher':
+        # 教师可以看所有预约
+        if status:
+            query = query.filter_by(status=status)
+    
+    appointments = query.order_by(Appointment.created_at.desc()).all()
+    
+    return jsonify([apt.to_dict() for apt in appointments]), 200
+
+@app.route('/api/appointments/<int:appointment_id>', methods=['PUT'])
+@jwt_required()
+def update_appointment(appointment_id):
+    """更新预约状态（教师确认/取消）"""
+    current_user_id = int(get_jwt_identity())
+    claims = get_jwt()
+    
+    if claims.get('role') != 'teacher':
+        return jsonify({'error': '只有教师可以更新预约状态'}), 403
+    
+    appointment = Appointment.query.get_or_404(appointment_id)
+    
+    data = request.get_json()
+    status = data.get('status')
+    
+    if status not in ['confirmed', 'cancelled', 'completed']:
+        return jsonify({'error': '无效的状态'}), 400
+    
+    appointment.status = status
+    db.session.commit()
+    
+    # 通过WebSocket通知学生
+    try:
+        appointment_data = appointment.to_dict()
+        socketio.emit('appointment_updated', appointment_data, room=f'student_{appointment.student_id}')
+    except Exception as e:
+        print(f"WebSocket通知失败: {e}")
+    
+    return jsonify({
+        'message': '预约状态更新成功',
+        'appointment': appointment.to_dict()
+    }), 200
+
+# ==================== 数据统计相关 ====================
+
+@app.route('/api/dashboard/stats', methods=['GET'])
+@jwt_required()
+def get_dashboard_stats():
+    """获取数据看板统计"""
+    claims = get_jwt()
+    
+    if claims.get('role') != 'teacher':
+        return jsonify({'error': '只有教师可以查看统计数据'}), 403
+    
+    from sqlalchemy import func, extract
+    from datetime import datetime, timedelta
+    
+    # 1. 高频问题TOP3
+    top_categories = db.session.query(
+        Category.name,
+        func.count(Question.id).label('count')
+    ).join(Question).group_by(Category.id).order_by(func.count(Question.id).desc()).limit(3).all()
+    
+    top_questions_data = {
+        'labels': [cat[0] for cat in top_categories],
+        'data': [cat[1] for cat in top_categories]
+    }
+    
+    # 2. 咨询次数统计（最近4周）
+    four_weeks_ago = datetime.utcnow() - timedelta(weeks=4)
+    weekly_stats = []
+    for week in range(4):
+        week_start = four_weeks_ago + timedelta(weeks=week)
+        week_end = week_start + timedelta(weeks=1)
+        count = Question.query.filter(
+            Question.created_at >= week_start,
+            Question.created_at < week_end
+        ).count()
+        weekly_stats.append({
+            'week': f'第{week+1}周',
+            'count': count
+        })
+    
+    # 3. 高频咨询学生（匿名，按咨询次数排序）
+    student_stats = db.session.query(
+        Question.student_id,
+        func.count(Question.id).label('count')
+    ).group_by(Question.student_id).order_by(func.count(Question.id).desc()).limit(5).all()
+    
+    student_data = {
+        'labels': [f'匿名{chr(65+i)}' for i in range(len(student_stats))],  # 匿名A, B, C...
+        'data': [stat[1] for stat in student_stats]
+    }
+    
+    # 4. 心理课主题建议（基于高频问题）
+    topic_suggestions = []
+    if top_categories:
+        topic_map = {
+            '学习压力': '学业压力管理方法',
+            '人际关系': '人际交往技巧提升',
+            '焦虑抑郁': '情绪管理与自我调节',
+            '自我认知': '自我认同与价值感建立',
+            '情感困扰': '情感处理与沟通技巧',
+            '其他': '心理健康基础知识'
+        }
+        for i, (cat_name, _) in enumerate(top_categories[:3], 1):
+            topic_suggestions.append({
+                'rank': i,
+                'topic': topic_map.get(cat_name, '心理健康主题')
+            })
+    
+    return jsonify({
+        'top_questions': top_questions_data,
+        'weekly_stats': weekly_stats,
+        'student_stats': student_data,
+        'topic_suggestions': topic_suggestions
+    }), 200
 
 # ==================== 初始化数据库 ====================
 

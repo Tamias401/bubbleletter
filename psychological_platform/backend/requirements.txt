@@ -8,4 +8,7 @@ cryptography==41.0.7
 python-dotenv==1.0.0
 bcrypt==4.1.2
 eventlet==0.33.3
+openai==1.12.0
+
+
 
