@@ -482,7 +482,29 @@
     // 学生端入口 - 自动使用学生账号登录
     document.getElementById('student-entry').addEventListener('click', async () => {
       try {
-        // 直接尝试登录，如果失败再注册
+        showFeedback('正在切换到学生模式...', 'success');
+        
+        // 先尝试注册学生账号（如果已存在会失败，但没关系）
+        try {
+          await fetch(`${API_BASE_URL}/register`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              username: 'student1',
+              password: '123456',
+              role: 'student',
+              real_name: '学生',
+              email: 'student@example.com'
+            })
+          });
+        } catch (e) {
+          // 注册失败可能是账号已存在，继续尝试登录
+          console.log('注册学生账号（可能已存在）:', e);
+        }
+        
+        // 尝试登录学生账号
         const loginResponse = await fetch(`${API_BASE_URL}/login`, {
           method: 'POST',
           headers: {
@@ -519,7 +541,10 @@
             }, 100);
           }, 500);
         } else {
-          // 登录失败，尝试注册
+          // 登录失败，尝试重新注册
+          const errorData = await loginResponse.json().catch(() => ({ error: '登录失败' }));
+          console.error('学生登录失败:', errorData);
+          
           try {
             const registerResponse = await fetch(`${API_BASE_URL}/register`, {
               method: 'POST',
@@ -572,7 +597,7 @@
               showFeedback('学生模式初始化失败，请检查后端服务', 'warning');
             }
           } catch (regError) {
-            console.error('注册失败:', regError);
+            console.error('重新注册失败:', regError);
             showFeedback('学生模式初始化失败: ' + regError.message, 'warning');
           }
         }
@@ -585,7 +610,29 @@
     // 教师端入口 - 直接切换到教师模式（自动创建账号并登录）
     document.getElementById('teacher-entry').addEventListener('click', async () => {
       try {
-        // 直接尝试登录，如果失败再注册
+        showFeedback('正在切换到教师模式...', 'success');
+        
+        // 先尝试注册教师账号（如果已存在会失败，但没关系）
+        try {
+          await fetch(`${API_BASE_URL}/register`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              username: 'teacher1',
+              password: '123456',
+              role: 'teacher',
+              real_name: '教师',
+              email: 'teacher@example.com'
+            })
+          });
+        } catch (e) {
+          // 注册失败可能是账号已存在，继续尝试登录
+          console.log('注册教师账号（可能已存在）:', e);
+        }
+        
+        // 尝试登录教师账号
         const loginResponse = await fetch(`${API_BASE_URL}/login`, {
           method: 'POST',
           headers: {
@@ -613,17 +660,19 @@
           document.getElementById('entry-page').classList.add('opacity-0');
           setTimeout(() => {
             document.getElementById('entry-page').classList.add('hidden');
-            const teacherPage = document.getElementById('teacher-page');
-            teacherPage.classList.remove('hidden');
+            document.getElementById('teacher-page').classList.remove('hidden');
             setTimeout(() => {
-              teacherPage.classList.remove('opacity-0');
-              teacherPage.classList.add('opacity-100');
+              document.getElementById('teacher-page').classList.add('opacity-100');
               loadTeacherData();
               showFeedback('教师登录成功！', 'success');
             }, 100);
           }, 500);
         } else {
-          // 登录失败，尝试注册
+          // 登录失败，显示错误但继续尝试（可能是密码错误，尝试重新注册）
+          const errorData = await loginResponse.json().catch(() => ({ error: '登录失败' }));
+          console.error('教师登录失败:', errorData);
+          
+          // 如果登录失败，尝试重新注册（可能是密码被改了）
           try {
             const registerResponse = await fetch(`${API_BASE_URL}/register`, {
               method: 'POST',
@@ -661,11 +710,9 @@
                 document.getElementById('entry-page').classList.add('opacity-0');
                 setTimeout(() => {
                   document.getElementById('entry-page').classList.add('hidden');
-                  const teacherPage = document.getElementById('teacher-page');
-                  teacherPage.classList.remove('hidden');
+                  document.getElementById('teacher-page').classList.remove('hidden');
                   setTimeout(() => {
-                    teacherPage.classList.remove('opacity-0');
-                    teacherPage.classList.add('opacity-100');
+                    document.getElementById('teacher-page').classList.add('opacity-100');
                     loadTeacherData();
                     showFeedback('教师登录成功！', 'success');
                   }, 100);
@@ -677,7 +724,7 @@
               showFeedback('教师模式初始化失败，请检查后端服务', 'warning');
             }
           } catch (regError) {
-            console.error('注册失败:', regError);
+            console.error('重新注册失败:', regError);
             showFeedback('教师模式初始化失败: ' + regError.message, 'warning');
           }
         }
@@ -872,7 +919,7 @@
       const emotion = currentBubble.dataset.emotion;
       
       // 显示加载提示（不自动消失）
-      showFeedback('等待暖心的AI回复...', 'success', false);
+      showFeedback('耐心等待10秒，暖心的AI马上到～', 'success', false);
       
       try {
         console.log('开始提交问题，情绪类型:', emotion, '内容长度:', content.length);
