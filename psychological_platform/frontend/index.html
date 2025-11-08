@@ -520,6 +520,7 @@
           const loginData = await loginResponse.json();
           currentToken = loginData.access_token;
           localStorage.setItem('token', currentToken);
+          const studentName = loginData.user?.real_name || loginData.user?.username || 'student1';
           console.log('学生账号登录成功:', loginData.user);
           
           // 重新初始化WebSocket
@@ -537,7 +538,7 @@
             setTimeout(() => {
               studentPage.classList.remove('opacity-0');
               studentPage.classList.add('opacity-100');
-              showFeedback('已切换到学生模式', 'success');
+              showFeedback(`学生${studentName}登录成功！`, 'success');
             }, 100);
           }, 500);
         } else {
@@ -577,6 +578,7 @@
                 const loginData = await retryLogin.json();
                 currentToken = loginData.access_token;
                 localStorage.setItem('token', currentToken);
+                const studentName = loginData.user?.real_name || loginData.user?.username || 'student1';
                 initWebSocket();
                 
                 document.getElementById('entry-page').classList.add('opacity-0');
@@ -587,7 +589,7 @@
                   setTimeout(() => {
                     studentPage.classList.remove('opacity-0');
                     studentPage.classList.add('opacity-100');
-                    showFeedback('学生账号已创建并登录', 'success');
+                    showFeedback(`学生${studentName}登录成功！`, 'success');
                   }, 100);
                 }, 500);
               } else {
@@ -918,8 +920,8 @@
       
       const emotion = currentBubble.dataset.emotion;
       
-      // 显示加载提示
-      showFeedback('正在提交...', 'success');
+      // 显示加载提示（不自动消失）
+      showFeedback('等待暖心的AI回复...', 'success', false);
       
       try {
         console.log('开始提交问题，情绪类型:', emotion, '内容长度:', content.length);
@@ -944,6 +946,9 @@
         
         console.log('提交成功！问题ID:', currentQuestionId);
         console.log('AI回复:', aiReply ? aiReply.substring(0, 100) + '...' : '无AI回复');
+        
+        // 隐藏"等待AI回复"提示
+        hideFeedback();
         
         // 先获取位置信息（在关闭信封页之前）
         const envelope = document.getElementById('envelope');
@@ -1410,11 +1415,20 @@
       }
     });
 
+    // 反馈提示的定时器（用于自动隐藏）
+    let feedbackTimer = null;
+    
     // 显示反馈提示
-    function showFeedback(text, type) {
+    function showFeedback(text, type, autoHide = true) {
       const toast = document.getElementById('feedback-toast');
       const icon = document.getElementById('feedback-icon');
       const textEl = document.getElementById('feedback-text');
+      
+      // 清除之前的定时器
+      if (feedbackTimer) {
+        clearTimeout(feedbackTimer);
+        feedbackTimer = null;
+      }
       
       // 设置样式
       if (type === 'success') {
@@ -1430,15 +1444,28 @@
       
       // 显示提示
       toast.classList.remove('hidden');
+      toast.classList.remove('opacity-0');
       
-      // 3秒后隐藏
+      // 如果autoHide为true，3秒后自动隐藏
+      if (autoHide) {
+        feedbackTimer = setTimeout(() => {
+          hideFeedback();
+        }, 3000);
+      }
+    }
+    
+    // 隐藏反馈提示
+    function hideFeedback() {
+      const toast = document.getElementById('feedback-toast');
+      if (feedbackTimer) {
+        clearTimeout(feedbackTimer);
+        feedbackTimer = null;
+      }
+      toast.classList.add('opacity-0');
       setTimeout(() => {
-        toast.classList.add('opacity-0');
-        setTimeout(() => {
-          toast.classList.add('hidden');
-          toast.classList.remove('opacity-0');
-        }, 500);
-      }, 3000);
+        toast.classList.add('hidden');
+        toast.classList.remove('opacity-0');
+      }, 500);
     }
 
     // 教师端 - 数据看板
@@ -1867,12 +1894,22 @@
               const question = await apiRequest(`/questions/${id}`);
               const emotion = question.category_name || '问题';
               detailHeaderTitle.textContent = `待回复：${emotion}`;
+              
+              // 获取AI预回答
+              const aiReplyContent = question.ai_reply || '暂无AI预回答';
+              
               detailContent.innerHTML = `
                 <div class="space-y-4">
                   <div class="p-3 rounded-xl bg-white/60">
-                    <p class="text-sm text-macaron-text/70">倾诉内容：${question.content || '无内容'}</p>
+                    <label class="block text-sm font-medium text-macaron-text/80 mb-2">学生倾诉内容：</label>
+                    <textarea readonly class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-sm text-macaron-text/70 resize-none" rows="4">${question.content || '无内容'}</textarea>
                   </div>
                   <div class="p-3 rounded-xl bg-white/60">
+                    <label class="block text-sm font-medium text-macaron-text/80 mb-2">AI预回答（参考）：</label>
+                    <textarea readonly class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-sm text-macaron-text/70 resize-none" rows="6">${aiReplyContent}</textarea>
+                  </div>
+                  <div class="p-3 rounded-xl bg-white/60">
+                    <label class="block text-sm font-medium text-macaron-text/80 mb-2">你的回复：</label>
                     <textarea id="reply-textarea-${id}" class="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all duration-300 focus:border-accent-${color}/50 focus:shadow-sm" rows="4" placeholder="输入回复内容..."></textarea>
                   </div>
                 </div>
