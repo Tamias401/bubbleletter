@@ -94,8 +94,8 @@
   </div>
 
   <!-- 学生端 - 泡泡池页面 -->
-  <div id="student-page" class="hidden relative h-screen overflow-hidden transition-all duration-1000">
-    <div class="absolute top-6 left-6">
+  <div id="student-page" class="hidden opacity-0 relative h-screen overflow-hidden transition-all duration-1000">
+    <div class="absolute top-6 left-6 z-10">
       <button id="student-back" class="w-12 h-12 rounded-full bg-white/70 flex items-center justify-center bubble-shadow transition-all duration-300 hover:scale-110">
         <i class="fa fa-arrow-left text-accent-blue/70"></i>
       </button>
@@ -553,9 +553,11 @@
       document.getElementById('entry-page').classList.add('opacity-0');
       setTimeout(() => {
         document.getElementById('entry-page').classList.add('hidden');
-        document.getElementById('student-page').classList.remove('hidden');
+        const studentPage = document.getElementById('student-page');
+        studentPage.classList.remove('hidden');
         setTimeout(() => {
-          document.getElementById('student-page').classList.add('opacity-100');
+          studentPage.classList.remove('opacity-0');
+          studentPage.classList.add('opacity-100');
         }, 100);
       }, 500);
     });
@@ -587,6 +589,7 @@
           studentPage.classList.add('opacity-0');
           setTimeout(() => {
             studentPage.classList.add('hidden');
+            studentPage.classList.remove('opacity-100');
             entryPage.classList.remove('hidden');
             setTimeout(() => {
               entryPage.classList.remove('opacity-0');
@@ -741,7 +744,9 @@
         });
         
         currentQuestionId = response.question.id;
-        const aiReply = response.ai_reply;
+        const aiReply = response.ai_reply || null;
+        
+        console.log('提交成功，AI回复:', aiReply);
         
         // 关闭信封页
         document.getElementById('envelope-page').classList.add('opacity-0');
@@ -782,6 +787,7 @@
               document.body.removeChild(animateEnvelope);
               
               // 显示AI回复页（使用后端返回的AI回复）
+              // 无论aiReply是否为null，都显示AI回复页（会使用降级方案）
               showAIResponse(aiReply);
             }, 1000);
           }, 100);
