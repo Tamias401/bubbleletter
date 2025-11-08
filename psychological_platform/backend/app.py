@@ -249,6 +249,7 @@ def submit_question():
             traceback.print_exc()
             return jsonify({'error': '数据加密失败', 'detail': str(e)}), 500
         
+        # 创建问题对象，但不设置可能不存在的字段
         question = Question(
             student_id=current_user_id,
             category_id=category_id,
@@ -256,8 +257,35 @@ def submit_question():
             status='pending'
         )
         
+        # 只有在字段存在时才设置这些字段
+        # 这样可以避免在数据库迁移未执行时出错
+        try:
+            if hasattr(Question, 'ai_reply'):
+                # 字段存在，但先不设置值（等AI生成后再设置）
+                pass
+            if hasattr(Question, 'forwarded_to_teacher'):
+                # 字段存在，使用默认值False
+                pass
+        except:
+            pass
+        
         db.session.add(question)
-        db.session.flush()  # 获取question.id，但不提交
+        
+        # 尝试flush，如果失败说明字段不存在，需要执行迁移
+        try:
+            db.session.flush()  # 获取question.id，但不提交
+        except Exception as flush_error:
+            error_msg = str(flush_error)
+            if 'ai_reply' in error_msg or 'forwarded_to_teacher' in error_msg:
+                print(f"数据库迁移未执行，错误: {error_msg}")
+                db.session.rollback()
+                return jsonify({
+                    'error': '数据库迁移未执行',
+                    'detail': '请执行数据库迁移脚本添加ai_reply和forwarded_to_teacher字段',
+                    'migration_script': 'psychological_platform/database/migrate_add_new_fields_simple.sql'
+                }), 500
+            else:
+                raise  # 其他错误继续抛出
         
         # 生成AI回复
         ai_reply = None
