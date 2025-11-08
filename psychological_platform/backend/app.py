@@ -101,7 +101,17 @@ def map_emotion_to_category(emotion_name: str) -> int:
     else:
         # 如果找不到，返回"其他"分类
         other_category = Category.query.filter_by(name='其他').first()
-        return other_category.id if other_category else 1
+        if other_category:
+            return other_category.id
+        else:
+            # 如果"其他"分类也不存在，返回第一个分类的ID
+            first_category = Category.query.first()
+            if first_category:
+                print(f"警告：找不到分类'{category_name}'和'其他'，使用第一个分类ID: {first_category.id}")
+                return first_category.id
+            else:
+                # 如果数据库中没有任何分类，抛出异常
+                raise ValueError("数据库中没有任何分类，请先初始化数据库")
 
 # ==================== 认证相关 ====================
 
@@ -202,14 +212,25 @@ def submit_question():
         
         # 如果传了emotion_name，映射到category_id
         if emotion_name and not category_id:
-            category_id = map_emotion_to_category(emotion_name)
+            try:
+                category_id = map_emotion_to_category(emotion_name)
+                if not category_id:
+                    return jsonify({'error': '无法映射情绪类型到分类'}), 400
+            except Exception as e:
+                print(f"映射情绪类型失败: {e}")
+                import traceback
+                traceback.print_exc()
+                return jsonify({'error': '情绪类型映射失败', 'detail': str(e)}), 500
         elif not category_id:
             return jsonify({'error': '分类或情绪类型不能为空'}), 400
         
         # 验证分类是否存在
+        if not category_id:
+            return jsonify({'error': '分类ID无效'}), 400
+            
         category = Category.query.get(category_id)
         if not category:
-            return jsonify({'error': '分类不存在'}), 400
+            return jsonify({'error': f'分类不存在，ID: {category_id}'}), 400
         
         # 加密内容
         try:
@@ -242,22 +263,26 @@ def submit_question():
         ai_reply = None
         if emotion_name:
             try:
-                print(f"开始生成AI回复，情绪类型: {emotion_name}")
-                ai_reply = ai_service.generate_ai_reply(emotion_name, content)
-                if ai_reply:
-                    # 检查字段是否存在，如果不存在则跳过
-                    if hasattr(question, 'ai_reply'):
-                        question.ai_reply = ai_reply
-                        print(f"AI回复生成成功，长度: {len(ai_reply)}")
-                    else:
-                        print("警告：数据库表questions中不存在ai_reply字段，请执行迁移脚本")
+                print(f"开始生成AI回复，情绪类型: {emotion_name}, 内容长度: {len(content)}")
+                # 检查ai_service是否已初始化
+                if ai_service is None:
+                    print("警告：AI服务未初始化，跳过AI回复生成")
                 else:
-                    print("AI回复生成失败，返回None")
+                    ai_reply = ai_service.generate_ai_reply(emotion_name, content)
+                    if ai_reply:
+                        # 检查字段是否存在，如果不存在则跳过
+                        if hasattr(question, 'ai_reply'):
+                            question.ai_reply = ai_reply
+                            print(f"AI回复生成成功，长度: {len(ai_reply)}")
+                        else:
+                            print("警告：数据库表questions中不存在ai_reply字段，请执行迁移脚本")
+                    else:
+                        print("AI回复生成失败，返回None")
             except Exception as e:
                 print(f"AI回复生成异常: {e}")
                 import traceback
                 traceback.print_exc()
-                # AI回复失败不影响问题提交
+                # AI回复失败不影响问题提交，继续执行
         
         db.session.commit()
         
