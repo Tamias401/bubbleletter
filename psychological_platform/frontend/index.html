@@ -366,9 +366,9 @@
         <i class="fa fa-calendar text-accent-blue/70 mb-1"></i>
         <span class="text-xs text-accent-blue/80">预约管理</span>
       </button>
-      <button class="w-16 h-16 rounded-full bg-macaron-yellow/20 flex flex-col items-center justify-center transition-all duration-500 hover:scale-110 hover:bg-macaron-yellow/30">
-        <i class="fa fa-comment text-accent-yellow/70 mb-1"></i>
-        <span class="text-xs text-accent-yellow/80">回复管理</span>
+      <button id="teacher-history-btn" class="w-16 h-16 rounded-full bg-macaron-yellow/20 flex flex-col items-center justify-center transition-all duration-500 hover:scale-110 hover:bg-macaron-yellow/30">
+        <i class="fa fa-history text-accent-yellow/70 mb-1"></i>
+        <span class="text-xs text-accent-yellow/80">历史信息</span>
       </button>
       <button class="w-16 h-16 rounded-full bg-macaron-green/20 flex flex-col items-center justify-center transition-all duration-500 hover:scale-110 hover:bg-macaron-green/30">
         <i class="fa fa-cog text-accent-green/70 mb-1"></i>
@@ -424,6 +424,42 @@
     </div>
   </div>
 
+  <!-- 教师端 - 历史信息窗口 -->
+  <div id="teacher-history-page" class="hidden fixed inset-0 bg-macaron-white/90 backdrop-blur-sm flex items-center justify-center z-50 transition-all duration-700">
+    <div class="w-[94%] max-w-5xl h-[80%] max-h-[620px] rounded-3xl envelope-shadow flex flex-col overflow-hidden transition-all duration-500 bg-white/85">
+      <div class="px-6 py-4 flex justify-between items-center bg-macaron-yellow/30">
+        <h3 class="text-xl font-light text-accent-yellow/80">历史信息</h3>
+        <button id="close-teacher-history" class="w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 hover:bg-white/50">
+          <i class="fa fa-times"></i>
+        </button>
+      </div>
+      <div class="flex-1 px-6 py-4 overflow-auto">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 h-full">
+          <!-- 左栏：待教师跟进 -->
+          <div class="flex flex-col h-full">
+            <div class="flex items-center justify-between mb-3">
+              <h4 class="text-md font-light text-macaron-text/80">待教师跟进</h4>
+              <span class="text-xs text-macaron-text/50">转发求助与线下预约</span>
+            </div>
+            <div id="teacher-history-need" class="flex-1 overflow-auto space-y-3 pr-1">
+              <p class="text-sm text-macaron-text/50 text-center py-6">暂无需要跟进的信息</p>
+            </div>
+          </div>
+          <!-- 右栏：学生已自助 -->
+          <div class="flex flex-col h-full">
+            <div class="flex items-center justify-between mb-3">
+              <h4 class="text-md font-light text-macaron-text/80">学生已自助</h4>
+              <span class="text-xs text-macaron-text/50">学生自行调节的记录</span>
+            </div>
+            <div id="teacher-history-resolved" class="flex-1 overflow-auto space-y-3 pr-1">
+              <p class="text-sm text-macaron-text/50 text-center py-6">暂无学生自助记录</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- 教师端 - 泡泡详情弹窗 -->
   <div id="bubble-detail" class="hidden fixed inset-0 bg-macaron-white/90 backdrop-blur-sm flex items-center justify-center z-50 transition-all duration-700">
     <div id="detail-container" class="w-[90%] max-w-2xl h-[70%] max-h-[500px] rounded-3xl envelope-shadow flex flex-col overflow-hidden transition-all duration-500 bg-white/80">
@@ -452,7 +488,32 @@
     // 全局变量
     let currentBubble = null;
     let selectedAppointment = null;
-
+    
+    // 本地存储工具（用于隐藏记录，不影响数据库）
+    const STUDENT_HIDDEN_REPLIES_KEY = 'studentHiddenReplies';
+    const TEACHER_HIDDEN_NEEDS_KEY = 'teacherHiddenNeeds';
+    const TEACHER_HIDDEN_RESOLVED_KEY = 'teacherHiddenResolved';
+    
+    function loadHiddenIds(key) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw).map(id => String(id)) : [];
+      } catch (err) {
+        console.warn('解析隐藏记录失败:', err);
+        return [];
+      }
+    }
+    
+    function saveHiddenIds(key, ids) {
+      localStorage.setItem(key, JSON.stringify(Array.from(new Set(ids.map(id => String(id))))));
+    }
+    
+    function addHiddenId(key, id) {
+      const ids = loadHiddenIds(key);
+      ids.push(String(id));
+      saveHiddenIds(key, ids);
+    }
+    
     const studentCategoryColors = {
       '学业压力': 'blue',
       '学习压力': 'blue',
@@ -1310,7 +1371,18 @@
     });
 
     // 选项A：感觉好多了
-    document.getElementById('option-a').addEventListener('click', () => {
+    document.getElementById('option-a').addEventListener('click', async () => {
+      // 标记问题为学生自助解决
+      if (currentQuestionId) {
+        try {
+          await apiRequest(`/questions/${currentQuestionId}/self_resolve`, {
+            method: 'POST'
+          });
+        } catch (resolveError) {
+          console.error('标记自助解决失败:', resolveError);
+        }
+      }
+      
       const aiLetterPage = document.getElementById('ai-letter-page');
       // 关闭AI回复页
       aiLetterPage.classList.add('opacity-0');
@@ -1574,6 +1646,23 @@
       document.getElementById('dashboard-page').classList.add('opacity-0');
       setTimeout(() => {
         document.getElementById('dashboard-page').classList.add('hidden');
+      }, 500);
+    });
+    
+    // 教师端 - 历史信息按钮
+    document.getElementById('teacher-history-btn')?.addEventListener('click', () => {
+      document.getElementById('teacher-history-page').classList.remove('hidden');
+      setTimeout(() => {
+        document.getElementById('teacher-history-page').classList.add('opacity-100');
+        loadTeacherHistory();
+      }, 100);
+    });
+    
+    // 关闭历史信息窗口
+    document.getElementById('close-teacher-history')?.addEventListener('click', () => {
+      document.getElementById('teacher-history-page').classList.add('opacity-0');
+      setTimeout(() => {
+        document.getElementById('teacher-history-page').classList.add('hidden');
       }, 500);
     });
 
@@ -2104,6 +2193,142 @@
       }
     }
 
+    // 加载教师端历史信息
+    async function loadTeacherHistory() {
+      try {
+        const questions = await apiRequest('/questions');
+        const appointments = await apiRequest('/appointments').catch(() => []);
+        
+        const hiddenNeeds = new Set(loadHiddenIds(TEACHER_HIDDEN_NEEDS_KEY));
+        const hiddenResolved = new Set(loadHiddenIds(TEACHER_HIDDEN_RESOLVED_KEY));
+        
+        // 分类：待教师跟进 vs 学生已自助
+        const needsList = [];
+        const resolvedList = [];
+        
+        questions.forEach(question => {
+          if (hiddenNeeds.has(String(question.id)) || hiddenResolved.has(String(question.id))) {
+            return; // 已隐藏，跳过
+          }
+          
+          if (question.status === 'closed' && !question.forwarded_to_teacher) {
+            // 学生已自助（状态为closed且未转发）
+            resolvedList.push(question);
+          } else if (question.forwarded_to_teacher || question.status === 'pending') {
+            // 待教师跟进（已转发或pending状态）
+            const relatedApts = appointments.filter(apt => apt.question_id == question.id && apt.status === 'pending');
+            needsList.push({ question, appointments: relatedApts });
+          }
+        });
+        
+        // 按时间倒序
+        needsList.sort((a, b) => new Date(b.question.created_at) - new Date(a.question.created_at));
+        resolvedList.sort((a, b) => new Date(b.updated_at || b.created_at) - new Date(a.updated_at || a.created_at));
+        
+        renderTeacherHistory(needsList, resolvedList);
+      } catch (error) {
+        console.error('加载历史信息失败:', error);
+        showFeedback('加载历史信息失败: ' + error.message, 'warning');
+      }
+    }
+    
+    // 渲染教师端历史信息
+    function renderTeacherHistory(needsList, resolvedList) {
+      const needContainer = document.getElementById('teacher-history-need');
+      const resolvedContainer = document.getElementById('teacher-history-resolved');
+      
+      // 渲染待教师跟进
+      if (needContainer) {
+        if (!needsList || needsList.length === 0) {
+          needContainer.innerHTML = '<p class="text-sm text-macaron-text/50 text-center py-6">暂无需要跟进的信息</p>';
+        } else {
+          needContainer.innerHTML = needsList.map(({ question, appointments }) => {
+            const color = getStudentCategoryColor(question.category_name);
+            const tags = [];
+            if (question.forwarded_to_teacher) tags.push('转发求助');
+            if (appointments && appointments.length > 0) tags.push('线下预约');
+            const tagHtml = tags.map(tag => `<span class="px-2 py-1 rounded-full text-xs bg-accent-${color}/20 text-accent-${color}/80">${tag}</span>`).join(' ');
+            const aptHtml = appointments && appointments.length > 0
+              ? `<div class="mt-2 space-y-1">${appointments.map(apt => `<p class="text-xs text-macaron-text/60"><i class="fa fa-calendar-o mr-1"></i>${apt.appointment_time}</p>`).join('')}</div>`
+              : '';
+            
+            return `
+              <div class="p-3 rounded-xl bg-white/70 bubble-shadow" data-question-id="${question.id}">
+                <div class="flex items-start justify-between gap-2 mb-2">
+                  <div class="flex-1">
+                    <p class="text-sm font-medium text-macaron-text/80">${question.category_name || '未知类型'}</p>
+                    <p class="text-xs text-macaron-text/60 mt-1">${new Date(question.created_at).toLocaleString('zh-CN')}</p>
+                  </div>
+                  <button class="teacher-delete-need-btn px-2 py-1 rounded-full text-xs bg-gray-100 text-macaron-text/60 hover:bg-red-100 hover:text-red-500 transition-all" data-id="${question.id}">
+                    <i class="fa fa-trash-o"></i>
+                  </button>
+                </div>
+                <div class="flex items-center gap-2 mb-2">${tagHtml}</div>
+                <div class="text-sm text-macaron-text/70 leading-relaxed max-h-20 overflow-hidden">${question.content || '学生未填写具体内容'}</div>
+                ${aptHtml}
+              </div>
+            `;
+          }).join('');
+          
+          // 绑定删除按钮事件
+          needContainer.querySelectorAll('.teacher-delete-need-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              const questionId = btn.dataset.id;
+              addHiddenId(TEACHER_HIDDEN_NEEDS_KEY, questionId);
+              const card = btn.closest('[data-question-id]');
+              if (card) card.remove();
+              if (!needContainer.querySelector('[data-question-id]')) {
+                needContainer.innerHTML = '<p class="text-sm text-macaron-text/50 text-center py-6">暂无需要跟进的信息</p>';
+              }
+              showFeedback('已为你隐藏该信息', 'success');
+            });
+          });
+        }
+      }
+      
+      // 渲染学生已自助
+      if (resolvedContainer) {
+        if (!resolvedList || resolvedList.length === 0) {
+          resolvedContainer.innerHTML = '<p class="text-sm text-macaron-text/50 text-center py-6">暂无学生自助记录</p>';
+        } else {
+          resolvedContainer.innerHTML = resolvedList.map(question => {
+            const color = getStudentCategoryColor(question.category_name);
+            return `
+              <div class="p-3 rounded-xl bg-white/70 bubble-shadow" data-question-id="${question.id}">
+                <div class="flex items-start justify-between gap-2 mb-2">
+                  <div class="flex-1">
+                    <p class="text-sm font-medium text-macaron-text/80">${question.category_name || '未知类型'}</p>
+                    <p class="text-xs text-macaron-text/60 mt-1">${new Date(question.updated_at || question.created_at).toLocaleString('zh-CN')}</p>
+                  </div>
+                  <button class="teacher-delete-resolved-btn px-2 py-1 rounded-full text-xs bg-gray-100 text-macaron-text/60 hover:bg-red-100 hover:text-red-500 transition-all" data-id="${question.id}">
+                    <i class="fa fa-trash-o"></i>
+                  </button>
+                </div>
+                <div class="text-sm text-macaron-text/70 leading-relaxed max-h-20 overflow-hidden">${question.content || '学生未填写具体内容'}</div>
+                <p class="mt-2 text-xs text-accent-${color}/70"><i class="fa fa-check-circle mr-1"></i>学生选择自助解决</p>
+              </div>
+            `;
+          }).join('');
+          
+          // 绑定删除按钮事件
+          resolvedContainer.querySelectorAll('.teacher-delete-resolved-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              const questionId = btn.dataset.id;
+              addHiddenId(TEACHER_HIDDEN_RESOLVED_KEY, questionId);
+              const card = btn.closest('[data-question-id]');
+              if (card) card.remove();
+              if (!resolvedContainer.querySelector('[data-question-id]')) {
+                resolvedContainer.innerHTML = '<p class="text-sm text-macaron-text/50 text-center py-6">暂无学生自助记录</p>';
+              }
+              showFeedback('已为你隐藏该信息', 'success');
+            });
+          });
+        }
+      }
+    }
+
     // 教师端 - 泡泡点击事件（初始绑定，后续通过bindTeacherBubbleEvents更新）
     bindTeacherBubbleEvents();
 
@@ -2282,18 +2507,21 @@
           const forwarded = isForwardedToTeacher(question);
           return forwarded || hasTeacherReply;
         });
+        
+        // 应用本地隐藏过滤
+        const hiddenIds = new Set(loadHiddenIds(STUDENT_HIDDEN_REPLIES_KEY));
+        const visibleQuestions = filteredQuestions.filter(q => !hiddenIds.has(String(q.id)));
 
-        if (filteredQuestions.length === 0) {
+        if (visibleQuestions.length === 0) {
           container.innerHTML = '<p class="text-center text-macaron-text/50 text-sm py-8">暂无回复记录</p>';
           return;
         }
 
         // 按时间倒序排列
-        filteredQuestions.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+        visibleQuestions.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 
-        container.innerHTML = filteredQuestions.map(question => {
+        container.innerHTML = visibleQuestions.map(question => {
           const hasTeacherReply = question.reply_count > 0 || (question.replies && question.replies.length > 0);
-          const forwarded = isForwardedToTeacher(question);
           const categoryColor = getStudentCategoryColor(question.category_name);
           const statusText = hasTeacherReply ? '教师已回复' : '教师未回复';
           const statusIcon = hasTeacherReply
@@ -2301,9 +2529,9 @@
             : '<i class="fa fa-circle-o text-accent-' + categoryColor + '/70"></i>';
 
           return `
-            <div class="mb-3 p-3 rounded-xl bg-accent-${categoryColor}/10 bubble-shadow cursor-pointer transition-all duration-300 hover:scale-105 hover:bg-accent-${categoryColor}/20" data-question-id="${question.id}">
+            <div class="mb-3 p-3 rounded-xl bg-accent-${categoryColor}/10 bubble-shadow transition-all duration-300 hover:bg-accent-${categoryColor}/20" data-question-id="${question.id}">
               <div class="flex items-center justify-between">
-                <div class="flex items-center gap-3 flex-1">
+                <div class="flex items-center gap-3 flex-1 cursor-pointer student-reply-item">
                   <i class="fa fa-comment text-accent-${categoryColor}/70 text-lg"></i>
                   <div class="flex-1">
                     <p class="text-sm font-medium text-macaron-text/80">${question.category_name || '未知类型'}</p>
@@ -2313,6 +2541,9 @@
                 <div class="flex items-center gap-2">
                   <span class="px-2 py-1 rounded-full text-xs bg-accent-${categoryColor}/20 text-accent-${categoryColor}/80">${statusText}</span>
                   ${statusIcon}
+                  <button class="student-delete-reply-btn ml-2 px-2 py-1 rounded-full text-xs bg-gray-100 text-macaron-text/60 hover:bg-red-100 hover:text-red-500 transition-all" data-id="${question.id}">
+                    <i class="fa fa-trash-o"></i>
+                  </button>
                 </div>
               </div>
             </div>
@@ -2320,10 +2551,31 @@
         }).join('');
 
         // 绑定点击事件查看详情
-        container.querySelectorAll('[data-question-id]').forEach(item => {
+        container.querySelectorAll('.student-reply-item').forEach(item => {
           item.addEventListener('click', () => {
-            const questionId = item.dataset.questionId;
-            showStudentReplyDetail(questionId);
+            const card = item.closest('[data-question-id]');
+            if (card) {
+              const questionId = card.dataset.questionId;
+              showStudentReplyDetail(questionId);
+            }
+          });
+        });
+        
+        // 绑定删除按钮事件
+        container.querySelectorAll('.student-delete-reply-btn').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const questionId = btn.dataset.id;
+            addHiddenId(STUDENT_HIDDEN_REPLIES_KEY, questionId);
+            const card = btn.closest('[data-question-id]');
+            if (card) {
+              card.remove();
+            }
+            // 检查是否还有记录
+            if (!container.querySelector('[data-question-id]')) {
+              container.innerHTML = '<p class="text-center text-macaron-text/50 text-sm py-8">暂无回复记录</p>';
+            }
+            showFeedback('已为你隐藏这条记录', 'success');
           });
         });
       } catch (error) {

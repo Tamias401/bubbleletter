@@ -594,6 +594,35 @@ def forward_to_teacher(question_id):
         'question': question.to_dict()
     }), 200
 
+@app.route('/api/questions/<int:question_id>/self_resolve', methods=['POST'])
+@jwt_required()
+def student_self_resolve(question_id):
+    """学生标记问题为已自助解决"""
+    current_user_id = int(get_jwt_identity())
+    claims = get_jwt()
+    
+    if claims.get('role') != 'student':
+        return jsonify({'error': '只有学生可以执行该操作'}), 403
+    
+    question = Question.query.get_or_404(question_id)
+    
+    # 权限检查：只能操作自己的问题
+    if question.student_id != current_user_id:
+        return jsonify({'error': '无权操作此问题'}), 403
+    
+    # 标记为已闭环
+    question.status = 'closed'
+    # 清除转发标记（因为学生自行解决了）
+    if hasattr(question, 'forwarded_to_teacher'):
+        question.forwarded_to_teacher = False
+    
+    db.session.commit()
+    
+    return jsonify({
+        'message': '问题已标记为学生自助解决',
+        'question': question.to_dict()
+    }), 200
+
 # ==================== 预约相关 ====================
 
 @app.route('/api/appointments', methods=['POST'])
