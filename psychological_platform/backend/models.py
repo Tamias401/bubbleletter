@@ -3,6 +3,31 @@ from datetime import datetime
 
 db = SQLAlchemy()
 
+CANONICAL_CATEGORY_MAP = {
+    '学业压力': '学业压力',
+    '学习压力': '学业压力',
+    '人际矛盾': '人际矛盾',
+    '人际关系': '人际矛盾',
+    '家庭困扰': '家庭困扰',
+    '情感困扰': '家庭困扰',
+    '情绪低落': '情绪低落',
+    '焦虑抑郁': '情绪低落',
+    '自我认同': '自我认同',
+    '自我认知': '自我认同',
+    '其他': '其他'
+}
+
+CATEGORY_NAME_ALIASES = {}
+for alias, canonical in CANONICAL_CATEGORY_MAP.items():
+    CATEGORY_NAME_ALIASES.setdefault(canonical, set()).add(alias)
+
+
+def canonical_category_name(name: str) -> str:
+    if not name:
+        return '其他'
+    return CANONICAL_CATEGORY_MAP.get(name, name)
+
+
 class User(db.Model):
     """用户模型（学生和教师）"""
     __tablename__ = 'users'
@@ -72,7 +97,7 @@ class Question(db.Model):
             'id': self.id,
             'student_id': self.student_id,
             'category_id': self.category_id,
-            'category_name': self.category.name if self.category else None,
+            'category_name': canonical_category_name(self.category.name) if self.category else None,
             'status': self.status,
             'ai_reply': self.ai_reply,
             'forwarded_to_teacher': self.forwarded_to_teacher,

@@ -10,7 +10,7 @@ from datetime import datetime
 import eventlet
 
 from config import Config
-from models import db, User, Category, Question, Reply, Appointment
+from models import db, User, Category, Question, Reply, Appointment, CATEGORY_NAME_ALIASES, canonical_category_name
 from encryption import init_encryption
 import encryption  # 导入模块以便访问更新后的全局变量
 from ai_service import ai_service
@@ -82,42 +82,33 @@ online_teachers = {}
 
 def map_emotion_to_category(emotion_name: str) -> int:
     """
-    将前端情绪类型映射到后端分类ID
-    统一支持的分类: 学业压力、人际矛盾、家庭困扰、情绪低落、自我认同、其他
+    将前端情绪类型映射到后端分类ID，兼容旧名称
     """
-    emotion_to_category = {
-        '学业压力': '学业压力',
-        '学习压力': '学业压力',
-        '人际矛盾': '人际矛盾',
-        '人际关系': '人际矛盾',
-        '家庭困扰': '家庭困扰',
-        '情感困扰': '家庭困扰',
-        '情绪低落': '情绪低落',
-        '焦虑抑郁': '情绪低落',
-        '自我认同': '自我认同',
-        '自我认知': '自我认同',
-        '其他': '其他'
-    }
+    canonical = canonical_category_name(emotion_name)
+    candidate_names = list(CATEGORY_NAME_ALIASES.get(canonical, {canonical}))
 
-    category_name = emotion_to_category.get(emotion_name, '其他')
-    category = Category.query.filter_by(name=category_name).first()
-    
+    # 优先尝试规范名称和其别名
+    for name in candidate_names:
+        category = Category.query.filter_by(name=name).first()
+        if category:
+            return category.id
+
+    # 尝试使用规范名称本身
+    category = Category.query.filter_by(name=canonical).first()
     if category:
         return category.id
-    else:
-        # 如果找不到，返回"其他"分类
-        other_category = Category.query.filter_by(name='其他').first()
-        if other_category:
-            return other_category.id
-        else:
-            # 如果"其他"分类也不存在，返回第一个分类的ID
-            first_category = Category.query.first()
-            if first_category:
-                print(f"警告：找不到分类'{category_name}'和'其他'，使用第一个分类ID: {first_category.id}")
-                return first_category.id
-            else:
-                # 如果数据库中没有任何分类，抛出异常
-                raise ValueError("数据库中没有任何分类，请先初始化数据库")
+
+    # 尝试“其他”分类
+    other_category = Category.query.filter_by(name='其他').first()
+    if other_category:
+        return other_category.id
+
+    first_category = Category.query.first()
+    if first_category:
+        print(f"警告：找不到分类'{canonical}'及其别名，使用第一个分类ID: {first_category.id}")
+        return first_category.id
+
+    raise ValueError("数据库中没有任何分类，请先初始化数据库")
 
 # ==================== 认证相关 ====================
 
@@ -797,17 +788,20 @@ def init_database():
     
     # 插入默认分类（如果不存在）
     if Category.query.count() == 0:
-        categories = [
-            Category(name='学业压力', description='关于学习与考试带来的压力调节'),
-            Category(name='人际矛盾', description='关于同学、朋友、家庭等人际冲突与沟通'),
-            Category(name='家庭困扰', description='关于家庭关系、成长环境带来的困扰'),
-            Category(name='情绪低落', description='关于情绪波动、低落与压力释放'),
-            Category(name='自我认同', description='关于自我价值、身份认同与成长'),
-            Category(name='其他', description='暂未归类的心理困扰或多维度问题')
+        canonical_categories = [
+            ('学业压力', '关于学习与考试带来的压力调节'),
+            ('人际矛盾', '关于同学、朋友、家庭等人际冲突与沟通'),
+            ('家庭困扰', '关于家庭关系、成长环境带来的困扰'),
+            ('情绪低落', '关于情绪波动、低落与压力释放'),
+            ('自我认同', '关于自我价值、身份认同与成长'),
+            ('其他', '暂未归类的心理困扰或多维度问题')
         ]
-        db.session.add_all(categories)
+        for name, description in canonical_categories:
+            existing = Category.query.filter_by(name=name).first()
+            if not existing:
+                db.session.add(Category(name=name, description=description))
         db.session.commit()
-        print("数据库初始化完成，已创建默认分类")
+        print("数据库初始化完成，已创建/补全默认分类")
     
     # 确保默认教师账号存在（如果不存在则创建）
     import bcrypt
