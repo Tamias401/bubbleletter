@@ -310,6 +310,15 @@
     </div>
   </div>
 
+  <!-- 取消预约温馨提示弹窗 -->
+  <div id="cancel-appointment-reminder" class="hidden fixed inset-0 bg-macaron-white/90 backdrop-blur-sm flex items-center justify-center z-[70] transition-all duration-700">
+    <div class="w-[90%] max-w-md rounded-3xl envelope-shadow bg-white/90 p-8 text-center">
+      <i class="fa fa-heart text-5xl text-accent-pink/70 mb-4"></i>
+      <p class="text-lg font-light text-macaron-text/80 leading-relaxed mb-6">学生很需要你的帮助，<br>请尽量寻找其他时间与ta线下沟通哦～</p>
+      <button id="close-cancel-reminder" class="px-8 py-3 rounded-full bg-accent-pink/30 text-accent-pink/80 transition-all duration-300 hover:scale-105">知道了</button>
+    </div>
+  </div>
+
   <!-- 学生端 - 反馈提示 -->
   <div id="feedback-toast" class="hidden fixed bottom-8 left-1/2 transform -translate-x-1/2 bg-white/90 rounded-full px-6 py-3 bubble-shadow flex items-center gap-3 z-50 animate-bounce-soft">
     <i id="feedback-icon" class="fa fa-check-circle"></i>
@@ -365,7 +374,7 @@
         <i class="fa fa-bar-chart text-accent-pink/70 mb-1"></i>
         <span class="text-xs text-accent-pink/80">数据看板</span>
       </button>
-      <button class="w-16 h-16 rounded-full bg-macaron-blue/20 flex flex-col items-center justify-center transition-all duration-500 hover:scale-110 hover:bg-macaron-blue/30">
+      <button id="teacher-appointment-btn" class="w-16 h-16 rounded-full bg-macaron-blue/20 flex flex-col items-center justify-center transition-all duration-500 hover:scale-110 hover:bg-macaron-blue/30">
         <i class="fa fa-calendar text-accent-blue/70 mb-1"></i>
         <span class="text-xs text-accent-blue/80">预约管理</span>
       </button>
@@ -427,6 +436,23 @@
     </div>
   </div>
 
+  <!-- 教师端 - 预约管理周历 -->
+  <div id="teacher-appointment-calendar" class="hidden fixed inset-0 bg-macaron-white/90 backdrop-blur-sm flex items-center justify-center z-50 transition-all duration-700">
+    <div class="w-[94%] max-w-5xl h-[80%] max-h-[620px] rounded-3xl envelope-shadow flex flex-col overflow-hidden transition-all duration-500 bg-white/85">
+      <div class="px-6 py-4 flex justify-between items-center bg-macaron-blue/30">
+        <h3 class="text-xl font-light text-accent-blue/80">预约管理周历</h3>
+        <button id="close-teacher-appointment-calendar" class="w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 hover:bg-white/50">
+          <i class="fa fa-times"></i>
+        </button>
+      </div>
+      <div class="flex-1 px-6 py-4 overflow-auto">
+        <div id="appointment-calendar-grid" class="w-full">
+          <!-- 周历将动态生成 -->
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- 教师端 - 历史信息窗口 -->
   <div id="teacher-history-page" class="hidden fixed inset-0 bg-macaron-white/90 backdrop-blur-sm flex items-center justify-center z-50 transition-all duration-700">
     <div class="w-[94%] max-w-5xl h-[80%] max-h-[620px] rounded-3xl envelope-shadow flex flex-col overflow-hidden transition-all duration-500 bg-white/85">
@@ -438,21 +464,21 @@
       </div>
       <div class="flex-1 px-6 py-4 overflow-auto">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6 h-full">
-          <!-- 左栏：待教师跟进 -->
+          <!-- 左栏：需教师处理 -->
           <div class="flex flex-col h-full">
             <div class="flex items-center justify-between mb-3">
-              <h4 class="text-md font-light text-macaron-text/80">待教师跟进</h4>
-              <span class="text-xs text-macaron-text/50">转发求助与线下预约</span>
+              <h4 class="text-md font-light text-macaron-text/80">需教师处理</h4>
+              <span class="text-xs text-macaron-text/50">需教师线上/线下帮助解决</span>
             </div>
             <div id="teacher-history-need" class="flex-1 overflow-auto space-y-3 pr-1">
               <p class="text-sm text-macaron-text/50 text-center py-6">暂无需要跟进的信息</p>
             </div>
           </div>
-          <!-- 右栏：学生已自助 -->
+          <!-- 右栏：学生自行解决 -->
           <div class="flex flex-col h-full">
             <div class="flex items-center justify-between mb-3">
-              <h4 class="text-md font-light text-macaron-text/80">学生已自助</h4>
-              <span class="text-xs text-macaron-text/50">学生自行调节的记录</span>
+              <h4 class="text-md font-light text-macaron-text/80">学生自行解决</h4>
+              <span class="text-xs text-macaron-text/50">学生已通过AI预回答解决</span>
             </div>
             <div id="teacher-history-resolved" class="flex-1 overflow-auto space-y-3 pr-1">
               <p class="text-sm text-macaron-text/50 text-center py-6">暂无学生自助记录</p>
@@ -1652,6 +1678,23 @@
       }, 500);
     });
     
+    // 教师端 - 预约管理周历按钮
+    document.getElementById('teacher-appointment-btn')?.addEventListener('click', () => {
+      document.getElementById('teacher-appointment-calendar').classList.remove('hidden');
+      setTimeout(() => {
+        document.getElementById('teacher-appointment-calendar').classList.add('opacity-100');
+        loadAppointmentCalendar();
+      }, 100);
+    });
+    
+    // 关闭预约管理周历
+    document.getElementById('close-teacher-appointment-calendar')?.addEventListener('click', () => {
+      document.getElementById('teacher-appointment-calendar').classList.remove('opacity-100');
+      setTimeout(() => {
+        document.getElementById('teacher-appointment-calendar').classList.add('hidden');
+      }, 500);
+    });
+    
     // 教师端 - 历史信息按钮
     document.getElementById('teacher-history-btn')?.addEventListener('click', () => {
       document.getElementById('teacher-history-page').classList.remove('hidden');
@@ -2173,15 +2216,56 @@
       }
     }
     
+    // 关闭取消预约提示
+    document.getElementById('close-cancel-reminder')?.addEventListener('click', () => {
+      document.getElementById('cancel-appointment-reminder').classList.add('opacity-0');
+      setTimeout(() => {
+        document.getElementById('cancel-appointment-reminder').classList.add('hidden');
+      }, 500);
+    });
+    
     // 更新预约状态
     async function updateAppointmentStatus(appointmentId, status) {
       try {
+        // 如果是取消预约，先显示温馨提示
+        if (status === 'cancelled') {
+          document.getElementById('cancel-appointment-reminder').classList.remove('hidden');
+          setTimeout(() => {
+            document.getElementById('cancel-appointment-reminder').classList.add('opacity-100');
+          }, 100);
+          
+          // 延迟执行取消操作，等用户看到提示
+          setTimeout(async () => {
+            try {
+              await apiRequest(`/appointments/${appointmentId}`, {
+                method: 'PUT',
+                body: JSON.stringify({ status })
+              });
+              
+              showFeedback('预约已取消', 'success');
+              
+              // 关闭详情弹窗
+              document.getElementById('bubble-detail').classList.add('opacity-0');
+              setTimeout(() => {
+                document.getElementById('bubble-detail').classList.add('hidden');
+                loadTeacherData();
+              }, 500);
+            } catch (error) {
+              console.error('更新预约状态失败:', error);
+              showFeedback('操作失败: ' + error.message, 'warning');
+            }
+          }, 2000);
+          
+          return;
+        }
+        
+        // 确认预约的正常流程
         await apiRequest(`/appointments/${appointmentId}`, {
           method: 'PUT',
           body: JSON.stringify({ status })
         });
         
-        showFeedback(status === 'confirmed' ? '预约已确认' : '预约已取消', 'success');
+        showFeedback('预约已确认', 'success');
         
         // 关闭详情弹窗
         document.getElementById('bubble-detail').classList.add('opacity-0');
@@ -2251,7 +2335,7 @@
             const replyStatus = hasReply ? '已回复' : '未回复';
             const replyStatusClass = hasReply ? 'bg-accent-green/20 text-accent-green/80' : 'bg-gray-200 text-gray-500';
             const aptHtml = appointments && appointments.length > 0
-              ? `<div class="mt-2 space-y-1">${appointments.map(apt => `<p class="text-xs text-macaron-text/60"><i class="fa fa-calendar-o mr-1"></i>${apt.appointment_time}</p>`).join('')}</div>`
+              ? `<div class="mt-2 space-y-1">${appointments.map(apt => `<p class="text-xs text-macaron-text/60"><i class="fa fa-calendar-o mr-1"></i>${apt.real_name || '学生'} - ${apt.appointment_time}</p>`).join('')}</div>`
               : '';
             
             return `
@@ -2402,6 +2486,156 @@
       } catch (error) {
         console.error('加载详情失败:', error);
         showFeedback('加载详情失败: ' + error.message, 'warning');
+      }
+    }
+
+    // 加载预约管理周历
+    async function loadAppointmentCalendar() {
+      try {
+        const appointments = await apiRequest('/appointments');
+        const container = document.getElementById('appointment-calendar-grid');
+        
+        if (!container) return;
+        
+        const weekdays = ['周一', '周二', '周三', '周四', '周五'];
+        const timeSlots = [
+          '09:00-09:30', '09:30-10:00', '10:00-10:30', '10:30-11:00', '11:00-11:30', '11:30-12:00',
+          '13:00-13:30', '13:30-14:00', '14:00-14:30', '14:30-15:00', '15:00-15:30', '15:30-16:00', '16:00-16:30'
+        ];
+        
+        // 创建周历表格
+        let calendarHtml = `
+          <table class="w-full border-collapse">
+            <thead>
+              <tr class="bg-macaron-blue/20">
+                <th class="border border-gray-200 p-2 text-sm font-light text-macaron-text/80">时间</th>
+                ${weekdays.map(day => `<th class="border border-gray-200 p-2 text-sm font-light text-macaron-text/80">${day}</th>`).join('')}
+              </tr>
+            </thead>
+            <tbody>
+        `;
+        
+        timeSlots.forEach(slot => {
+          calendarHtml += '<tr>';
+          calendarHtml += `<td class="border border-gray-200 p-2 text-xs text-macaron-text/60 text-center">${slot}</td>`;
+          
+          weekdays.forEach(day => {
+            const fullTime = `${day} ${slot}`;
+            const matchedApts = appointments.filter(apt => apt.appointment_time === fullTime);
+            
+            if (matchedApts.length > 0) {
+              const apt = matchedApts[0];
+              const statusMap = {
+                'pending': { text: '待确认', color: 'yellow' },
+                'confirmed': { text: '已确认', color: 'green' },
+                'cancelled': { text: '已取消', color: 'red' },
+                'completed': { text: '已完成', color: 'blue' }
+              };
+              const statusInfo = statusMap[apt.status] || { text: apt.status, color: 'gray' };
+              
+              calendarHtml += `
+                <td class="border border-gray-200 p-1">
+                  <div class="appointment-slot-card cursor-pointer px-2 py-1 rounded bg-accent-${statusInfo.color}/20 hover:bg-accent-${statusInfo.color}/30 transition-all" data-apt-id="${apt.id}">
+                    <p class="text-xs font-medium text-macaron-text/80">${apt.real_name || '学生'}</p>
+                    <p class="text-xs text-accent-${statusInfo.color}/80">${statusInfo.text}</p>
+                  </div>
+                </td>
+              `;
+            } else {
+              calendarHtml += '<td class="border border-gray-200 p-2 bg-gray-50/30"></td>';
+            }
+          });
+          
+          calendarHtml += '</tr>';
+        });
+        
+        calendarHtml += '</tbody></table>';
+        container.innerHTML = calendarHtml;
+        
+        // 绑定预约卡片点击事件
+        container.querySelectorAll('.appointment-slot-card').forEach(card => {
+          card.addEventListener('click', async () => {
+            const aptId = card.dataset.aptId;
+            const apt = appointments.find(a => a.id == aptId);
+            if (apt) {
+              await showAppointmentDetail(apt);
+            }
+          });
+        });
+      } catch (error) {
+        console.error('加载预约周历失败:', error);
+        showFeedback('加载预约周历失败: ' + error.message, 'warning');
+      }
+    }
+    
+    // 显示预约详情（复用现有详情弹窗）
+    async function showAppointmentDetail(apt) {
+      try {
+        const detailHeader = document.getElementById('detail-header');
+        const detailContainer = document.getElementById('detail-container');
+        const detailActions = document.getElementById('detail-actions');
+        const detailHeaderTitle = detailHeader.querySelector('h3');
+        const detailContent = document.getElementById('detail-content');
+        
+        detailHeader.style.backgroundColor = 'rgba(129, 212, 250, 0.3)';
+        detailContainer.style.backgroundColor = 'var(--tw-color-macaron-blue)';
+        detailHeaderTitle.style.color = 'var(--tw-color-accent-blue)/80';
+        detailHeaderTitle.textContent = '线下预约详情';
+        
+        let questionContent = '';
+        let aiReplyContent = '';
+        
+        if (apt.question_id) {
+          try {
+            const question = await apiRequest(`/questions/${apt.question_id}`);
+            questionContent = question.content || '无内容';
+            aiReplyContent = question.ai_reply || '暂无AI预回答';
+          } catch (questionError) {
+            console.error('获取问题详情失败:', questionError);
+            questionContent = '获取问题内容失败';
+            aiReplyContent = '获取AI预回答失败';
+          }
+        }
+        
+        detailContent.innerHTML = `
+          <div class="space-y-4">
+            <div class="p-3 rounded-xl bg-white/60">
+              <p class="text-sm text-macaron-text/70 mb-2">学生姓名：${apt.real_name || '未知'}</p>
+            </div>
+            <div class="p-3 rounded-xl bg-white/60">
+              <p class="text-sm text-macaron-text/70 mb-2">预约时段：${apt.appointment_time}</p>
+            </div>
+            ${apt.question_id ? `
+              <div class="space-y-3">
+                <div class="p-3 rounded-xl bg-white/60">
+                  <label class="block text-sm font-medium text-macaron-text/80 mb-2">学生问题：</label>
+                  <textarea readonly class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-sm text-macaron-text/70 resize-none" rows="4">${questionContent}</textarea>
+                </div>
+                <div class="p-3 rounded-xl bg-white/60">
+                  <label class="block text-sm font-medium text-macaron-text/80 mb-2">AI预回答：</label>
+                  <textarea readonly class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-sm text-macaron-text/70 resize-none" rows="6">${aiReplyContent}</textarea>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+        
+        detailActions.innerHTML = `
+          <button class="confirm-appointment px-6 py-2 rounded-full bg-accent-green/30 text-accent-green/80 transition-all duration-300 hover:scale-105 mr-3" data-id="${apt.id}">确认预约</button>
+          <button class="cancel-appointment px-6 py-2 rounded-full bg-accent-red/30 text-accent-red/80 transition-all duration-300 hover:scale-105" data-id="${apt.id}">取消预约</button>
+        `;
+        
+        document.querySelector('.confirm-appointment')?.addEventListener('click', () => updateAppointmentStatus(apt.id, 'confirmed'));
+        document.querySelector('.cancel-appointment')?.addEventListener('click', () => updateAppointmentStatus(apt.id, 'cancelled'));
+        
+        // 显示详情弹窗
+        document.getElementById('bubble-detail').classList.remove('hidden');
+        setTimeout(() => {
+          document.getElementById('bubble-detail').classList.add('opacity-100');
+        }, 100);
+      } catch (error) {
+        console.error('显示预约详情失败:', error);
+        showFeedback('显示预约详情失败: ' + error.message, 'warning');
       }
     }
 
