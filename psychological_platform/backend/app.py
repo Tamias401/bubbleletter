@@ -370,7 +370,16 @@ def get_questions():
     for q in questions:
         # 解密内容
         decrypted_content = encryption.encryption_service.decrypt(q.content_encrypted)
-        result.append(q.to_dict(include_content=True, decrypted_content=decrypted_content))
+        question_data = q.to_dict(include_content=True, decrypted_content=decrypted_content)
+        
+        # 添加回复信息（仅基本信息，不包含内容）
+        if q.replies:
+            question_data['replies'] = [{
+                'id': reply.id,
+                'created_at': reply.created_at.isoformat() if reply.created_at else None
+            } for reply in q.replies]
+        
+        result.append(question_data)
     
     return jsonify(result), 200
 
