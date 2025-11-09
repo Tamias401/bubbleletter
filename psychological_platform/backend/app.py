@@ -83,16 +83,22 @@ online_teachers = {}
 def map_emotion_to_category(emotion_name: str) -> int:
     """
     将前端情绪类型映射到后端分类ID
-    情绪类型: 学业压力、人际矛盾、情绪低落、家庭困扰、自我认同
+    统一支持的分类: 学业压力、人际矛盾、家庭困扰、情绪低落、自我认同、其他
     """
     emotion_to_category = {
-        '学业压力': '学习压力',
-        '人际矛盾': '人际关系',
-        '情绪低落': '焦虑抑郁',
-        '家庭困扰': '其他',  # 或新增"家庭困扰"分类
-        '自我认同': '自我认知'
+        '学业压力': '学业压力',
+        '学习压力': '学业压力',
+        '人际矛盾': '人际矛盾',
+        '人际关系': '人际矛盾',
+        '家庭困扰': '家庭困扰',
+        '情感困扰': '家庭困扰',
+        '情绪低落': '情绪低落',
+        '焦虑抑郁': '情绪低落',
+        '自我认同': '自我认同',
+        '自我认知': '自我认同',
+        '其他': '其他'
     }
-    
+
     category_name = emotion_to_category.get(emotion_name, '其他')
     category = Category.query.filter_by(name=category_name).first()
     
@@ -758,11 +764,16 @@ def get_dashboard_stats():
     topic_suggestions = []
     if top_categories:
         topic_map = {
+            '学业压力': '学业压力管理方法',
             '学习压力': '学业压力管理方法',
-            '人际关系': '人际交往技巧提升',
+            '人际矛盾': '人际沟通与冲突调节',
+            '人际关系': '人际沟通与冲突调节',
+            '家庭困扰': '家庭沟通与情感支持',
+            '情感困扰': '家庭沟通与情感支持',
+            '情绪低落': '情绪管理与自我调节',
             '焦虑抑郁': '情绪管理与自我调节',
+            '自我认同': '自我认同与价值感建立',
             '自我认知': '自我认同与价值感建立',
-            '情感困扰': '情感处理与沟通技巧',
             '其他': '心理健康基础知识'
         }
         for i, (cat_name, _) in enumerate(top_categories[:3], 1):
@@ -787,12 +798,12 @@ def init_database():
     # 插入默认分类（如果不存在）
     if Category.query.count() == 0:
         categories = [
-            Category(name='学习压力', description='关于学习方面的心理压力问题'),
-            Category(name='人际关系', description='关于同学、朋友、家庭等人际关系问题'),
-            Category(name='情感困扰', description='关于情感、恋爱等方面的问题'),
-            Category(name='自我认知', description='关于自我认知、自我发展的问题'),
-            Category(name='焦虑抑郁', description='关于焦虑、抑郁等情绪问题'),
-            Category(name='其他', description='其他类型的心理问题')
+            Category(name='学业压力', description='关于学习与考试带来的压力调节'),
+            Category(name='人际矛盾', description='关于同学、朋友、家庭等人际冲突与沟通'),
+            Category(name='家庭困扰', description='关于家庭关系、成长环境带来的困扰'),
+            Category(name='情绪低落', description='关于情绪波动、低落与压力释放'),
+            Category(name='自我认同', description='关于自我价值、身份认同与成长'),
+            Category(name='其他', description='暂未归类的心理困扰或多维度问题')
         ]
         db.session.add_all(categories)
         db.session.commit()

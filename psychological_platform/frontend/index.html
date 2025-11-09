@@ -21,6 +21,7 @@
               pink: '#FCE4EC', // 情绪低落
               green: '#E8F5E9', // 家庭困扰
               purple: '#F3E5F5', // 自我认同
+              orange: '#FFF1E5', // 其他
               white: '#FAFAFA', // 背景
               gray: '#F5F5F5', // 辅助色
               text: '#666666' // 文字色
@@ -30,7 +31,8 @@
               yellow: '#FFE082',
               pink: '#F8BBD0',
               green: '#A5D6A7',
-              purple: '#CE93D8'
+              purple: '#CE93D8',
+              orange: '#FFB74D'
             }
           },
           animation: {
@@ -135,6 +137,12 @@
       <div class="bubble absolute w-26 h-26 md:w-36 md:h-36 rounded-full bg-accent-purple/20 bubble-shadow cursor-pointer transition-all duration-500 hover:scale-110 hover:bg-accent-purple/30 animate-float-medium" style="top: 50%; left: 75%;" data-emotion="自我认同" data-color="purple">
         <div class="w-full h-full flex items-center justify-center">
           <span class="text-accent-purple/70 font-light">自我认同</span>
+        </div>
+      </div>
+      <!-- 其他 - 软橙 -->
+      <div class="bubble absolute w-24 h-24 md:w-32 md:h-32 rounded-full bg-accent-orange/20 bubble-shadow cursor-pointer transition-all duration-500 hover:scale-110 hover:bg-accent-orange/30 animate-float-medium" style="top: 70%; left: 55%;" data-emotion="其他" data-color="orange">
+        <div class="w-full h-full flex items-center justify-center">
+          <span class="text-accent-orange/70 font-light">其他</span>
         </div>
       </div>
     </div>
@@ -450,11 +458,12 @@
       '学习压力': 'blue',
       '人际矛盾': 'yellow',
       '人际关系': 'yellow',
+      '家庭困扰': 'green',
       '情绪低落': 'pink',
       '焦虑抑郁': 'pink',
-      '家庭困扰': 'green',
       '自我认同': 'purple',
-      '自我认知': 'purple'
+      '自我认知': 'purple',
+      '其他': 'orange'
     };
 
     function getStudentCategoryColor(categoryName) {
@@ -1131,7 +1140,8 @@
         '人际矛盾': '人际关系中的小摩擦很常见呢！试着站在对方的角度想一想，或许能理解彼此的想法。如果有误会，不妨找个合适的时机坦诚沟通，很多矛盾都是因为没有说开哦。如果暂时不想沟通，也可以给自己和对方一点空间，时间会慢慢化解很多不愉快～',
         '情绪低落': '听到你现在情绪不太好，真的很心疼呢～ 允许自己有低落的情绪，不用强迫自己立刻好起来。可以试着做一些能让自己放松的事情，比如听喜欢的歌、散步、或者做点深呼吸。如果情绪持续低落，记得你不是一个人，随时可以向身边信任的人或老师倾诉呀～',
         '家庭困扰': '家庭中的小矛盾总是让人很烦恼呢！试着和家人坐下来好好沟通，把你的想法和感受坦诚地告诉他们，家人之间最重要的就是互相理解。如果暂时无法沟通，也可以先做好自己，给彼此一点时间和空间。记住，你值得被爱和尊重，不要因为家庭的事情否定自己呀～',
-        '自我认同': '每个人都是独一无二的呀！不要总是拿自己和别人比较，试着关注自己的优点和进步，慢慢建立自信。如果有自己想做的事情，就勇敢去尝试，即使遇到挫折也是成长的一部分。你不需要成为别人眼中的完美样子，做真实的自己就很好呀～'
+        '自我认同': '每个人都是独一无二的呀！不要总是拿自己和别人比较，试着关注自己的优点和进步，慢慢建立自信。如果有自己想做的事情，就勇敢去尝试，即使遇到挫折也是成长的一部分。你不需要成为别人眼中的完美样子，做真实的自己就很好呀～',
+        '其他': '谢谢你愿意把这些想法告诉我～ 即使暂时找不到具体的分类，你的感受依然值得被看见和照顾。先让自己慢慢放松一下，做点喜欢的小事情，或者找一个信任的人聊聊天。如果想要更专业的帮助，也可以随时联系老师或咨询师，我们都会陪着你一起面对的。'
       };
       
       // 设置AI信件样式
@@ -1709,7 +1719,7 @@
           const suggestionsContainer = document.querySelector('#dashboard-page .space-y-3');
           if (suggestionsContainer) {
             suggestionsContainer.innerHTML = stats.topic_suggestions.map((topic, index) => {
-              const colors = ['blue', 'yellow', 'pink'];
+              const colors = ['blue', 'yellow', 'pink', 'green', 'purple', 'orange'];
               const color = colors[index] || 'blue';
               return `
                 <div class="flex items-center gap-3 p-3 rounded-xl bg-macaron-${color}/20">
@@ -1768,11 +1778,16 @@
       
       // 情绪类型到颜色的映射
       const emotionColors = {
+        '学业压力': 'blue',
         '学习压力': 'blue',
+        '人际矛盾': 'yellow',
         '人际关系': 'yellow',
+        '家庭困扰': 'green',
+        '情绪低落': 'pink',
         '焦虑抑郁': 'pink',
+        '自我认同': 'purple',
         '自我认知': 'purple',
-        '其他': 'green'
+        '其他': 'orange'
       };
       
       // 创建泡泡
@@ -1817,7 +1832,7 @@
       
       // 创建泡泡（简化显示）
       questions.slice(0, 12).forEach((question, index) => {
-        const colors = ['blue', 'yellow', 'pink', 'green', 'purple'];
+        const colors = ['blue', 'yellow', 'pink', 'green', 'purple', 'orange'];
         const color = colors[index % colors.length];
         const bubble = document.createElement('div');
         bubble.className = `teacher-bubble w-20 h-20 rounded-full bg-accent-${color}/10 bubble-shadow cursor-pointer transition-all duration-500 hover:scale-110`;
@@ -1857,7 +1872,7 @@
       
       // 创建泡泡
       appointments.slice(0, 10).forEach((apt, index) => {
-        const colors = ['blue', 'yellow', 'pink', 'green', 'purple'];
+        const colors = ['blue', 'yellow', 'pink', 'green', 'purple', 'orange'];
         const color = colors[index % colors.length];
         const bubble = document.createElement('div');
         bubble.className = `teacher-bubble w-24 h-24 rounded-full bg-accent-${color}/20 bubble-shadow cursor-pointer transition-all duration-500 hover:scale-110`;
