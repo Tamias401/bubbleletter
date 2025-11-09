@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>心晴泡泡 - 学生情绪倾诉平台</title>
+  <title>泡泡日记 - 学生情绪倾诉平台</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
@@ -83,7 +83,10 @@
 <body class="bg-macaron-white min-h-screen font-sans text-macaron-text overflow-x-hidden">
   <!-- 入口页面 -->
   <div id="entry-page" class="flex flex-col items-center justify-center h-screen transition-all duration-1000">
-    <h1 class="text-[clamp(2rem,5vw,3.5rem)] font-light text-center mb-12 text-accent-blue/80 tracking-wide">心晴泡泡</h1>
+    <div class="text-center mb-12">
+      <h1 class="text-[clamp(2rem,5vw,3.5rem)] font-light text-accent-blue/80 tracking-wide mb-3">泡泡日记</h1>
+      <p class="text-sm text-macaron-text/60 font-light tracking-wide">真实连接教师学生的低心理负担、分层回复的AI树洞</p>
+    </div>
     <div class="flex flex-col md:flex-row gap-8">
       <button id="student-entry" class="w-48 h-48 rounded-full bg-macaron-blue flex flex-col items-center justify-center monument-valley-shadow transition-all duration-500 hover:scale-105 hover:shadow-lg">
         <i class="fa fa-child text-4xl text-accent-blue/70 mb-3"></i>
@@ -293,7 +296,7 @@
   </div>
 
   <!-- 学生端 - 回复详情弹窗 -->
-  <div id="student-reply-detail" class="hidden fixed inset-0 bg-macaron-white/90 backdrop-blur-sm flex items-center justify-center z-50 transition-all duration-700">
+  <div id="student-reply-detail" class="hidden fixed inset-0 bg-macaron-white/90 backdrop-blur-sm flex items-center justify-center z-[60] transition-all duration-700">
     <div class="w-[90%] max-w-2xl h-[70%] max-h-[500px] rounded-3xl envelope-shadow flex flex-col overflow-hidden transition-all duration-500 bg-white/80">
       <div class="px-6 py-4 flex justify-between items-center bg-macaron-yellow/30">
         <h3 class="text-xl font-light text-accent-yellow/80">详情</h3>
