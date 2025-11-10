@@ -109,17 +109,17 @@
   <!-- 入口页面 -->
   <div id="entry-page" class="flex flex-col items-center justify-center h-screen transition-all duration-1000">
     <div class="text-center mb-12">
-      <h1 class="text-[clamp(2rem,5vw,3.5rem)] font-light text-accent-blue/80 tracking-wide mb-3">泡泡日记</h1>
+      <h1 class="text-[clamp(2rem,5vw,3.5rem)] font-light tracking-wide mb-3" style="color: #0092C7;">泡泡日记</h1>
       <p class="text-sm text-macaron-text/60 font-light tracking-wide">真实连接教师学生的低心理负担、分层回复的AI树洞</p>
     </div>
     <div class="flex flex-col md:flex-row gap-8">
       <button id="student-entry" class="w-48 h-48 rounded-full bg-macaron-blue flex flex-col items-center justify-center monument-valley-shadow transition-all duration-500 hover:scale-105 hover:shadow-lg">
-        <i class="fa fa-child text-4xl text-accent-blue/70 mb-3"></i>
-        <span class="text-lg font-light">学生端</span>
+        <i class="fa fa-child text-4xl mb-3" style="color: #0092C7;"></i>
+        <span class="text-lg font-light">我是学生</span>
       </button>
       <button id="teacher-entry" class="w-48 h-48 rounded-full bg-macaron-pink flex flex-col items-center justify-center monument-valley-shadow transition-all duration-500 hover:scale-105 hover:shadow-lg">
-        <i class="fa fa-user-md text-4xl text-accent-pink/70 mb-3"></i>
-        <span class="text-lg font-light">教师端</span>
+        <i class="fa fa-user-md text-4xl mb-3" style="color: #F29C9C;"></i>
+        <span class="text-lg font-light">我是教师</span>
       </button>
     </div>
   </div>
@@ -128,10 +128,10 @@
   <div id="student-page" class="hidden opacity-0 relative h-screen overflow-hidden transition-all duration-1000">
     <div class="absolute top-6 left-6 z-10">
       <button id="student-back" class="w-12 h-12 rounded-full bg-white/70 flex items-center justify-center bubble-shadow transition-all duration-300 hover:scale-110">
-        <i class="fa fa-arrow-left text-accent-blue/70"></i>
+        <i class="fa fa-arrow-left" style="color: #0092C7;"></i>
       </button>
     </div>
-    <h2 class="text-center text-[clamp(1.5rem,3vw,2.5rem)] font-light pt-8 text-accent-blue/80">情绪泡泡池</h2>
+    <h2 class="text-center text-[clamp(1.5rem,3vw,2.5rem)] font-light pt-8" style="color: #0092C7;">情绪泡泡池</h2>
     <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
       <p class="text-macaron-text/50 text-lg">点击泡泡，倾诉你的烦恼</p>
     </div>
@@ -140,37 +140,37 @@
       <!-- 学业压力 - 淡蓝 -->
       <div class="bubble absolute w-32 h-32 md:w-48 md:h-48 rounded-full bg-accent-blue/20 bubble-shadow cursor-pointer transition-all duration-500 hover:scale-110 hover:bg-accent-blue/30 animate-float-slow" style="top: 20%; left: 15%;" data-emotion="学业压力" data-color="blue">
         <div class="w-full h-full flex items-center justify-center">
-          <span class="text-accent-blue/70 font-light">学业压力</span>
+          <span class="font-light" style="color: #0092C7;">学业压力</span>
         </div>
       </div>
       <!-- 人际矛盾 - 浅黄 -->
       <div class="bubble absolute w-28 h-28 md:w-40 md:h-40 rounded-full bg-accent-yellow/20 bubble-shadow cursor-pointer transition-all duration-500 hover:scale-110 hover:bg-accent-yellow/30 animate-float-medium" style="top: 40%; left: 30%;" data-emotion="人际矛盾" data-color="yellow">
         <div class="w-full h-full flex items-center justify-center">
-          <span class="text-accent-yellow/70 font-light">人际矛盾</span>
+          <span class="font-light" style="color: #F3B59B;">人际矛盾</span>
         </div>
       </div>
       <!-- 情绪低落 - 淡粉 -->
       <div class="bubble absolute w-36 h-36 md:w-52 md:h-52 rounded-full bg-accent-pink/20 bubble-shadow cursor-pointer transition-all duration-500 hover:scale-110 hover:bg-accent-pink/30 animate-float-fast" style="top: 30%; left: 60%;" data-emotion="情绪低落" data-color="pink">
         <div class="w-full h-full flex items-center justify-center">
-          <span class="text-accent-pink/70 font-light">情绪低落</span>
+          <span class="font-light" style="color: #F29C9C;">情绪低落</span>
         </div>
       </div>
       <!-- 家庭困扰 - 薄荷绿 -->
       <div class="bubble absolute w-30 h-30 md:w-44 md:h-44 rounded-full bg-accent-green/20 bubble-shadow cursor-pointer transition-all duration-500 hover:scale-110 hover:bg-accent-green/30 animate-float-slow" style="top: 60%; left: 20%;" data-emotion="家庭困扰" data-color="green">
         <div class="w-full h-full flex items-center justify-center">
-          <span class="text-accent-green/70 font-light">家庭困扰</span>
+          <span class="font-light" style="color: #00B359;">家庭困扰</span>
         </div>
       </div>
       <!-- 自我认同 - 浅紫 -->
       <div class="bubble absolute w-26 h-26 md:w-36 md:h-36 rounded-full bg-accent-purple/20 bubble-shadow cursor-pointer transition-all duration-500 hover:scale-110 hover:bg-accent-purple/30 animate-float-medium" style="top: 50%; left: 75%;" data-emotion="自我认同" data-color="purple">
         <div class="w-full h-full flex items-center justify-center">
-          <span class="text-accent-purple/70 font-light">自我认同</span>
+          <span class="font-light" style="color: #98437F;">自我认同</span>
         </div>
       </div>
       <!-- 其他 - 软橙 -->
       <div class="bubble absolute w-24 h-24 md:w-32 md:h-32 rounded-full bg-accent-orange/20 bubble-shadow cursor-pointer transition-all duration-500 hover:scale-110 hover:bg-accent-orange/30 animate-float-medium" style="top: 70%; left: 55%;" data-emotion="其他" data-color="orange">
         <div class="w-full h-full flex items-center justify-center">
-          <span class="text-accent-orange/70 font-light">其他</span>
+          <span class="font-light" style="color: #FFB74D;">其他</span>
         </div>
       </div>
     </div>
@@ -178,12 +178,12 @@
     <!-- 学生端底部窗口 -->
     <div class="absolute bottom-8 left-1/2 transform -translate-x-1/2 w-[90%] max-w-4xl h-24 rounded-full bg-white/70 monument-valley-shadow flex items-center justify-around px-4">
       <button id="student-appointment-btn" class="w-16 h-16 rounded-full bg-macaron-blue/20 flex flex-col items-center justify-center transition-all duration-500 hover:scale-110 hover:bg-macaron-blue/30 relative">
-        <i class="fa fa-calendar text-accent-blue/70 mb-1"></i>
-        <span class="text-xs text-accent-blue/80">预约管理</span>
+        <i class="fa fa-calendar mb-1" style="color: #0092C7;"></i>
+        <span class="text-xs" style="color: #0092C7;">预约管理</span>
       </button>
       <button id="student-reply-btn" class="w-16 h-16 rounded-full bg-macaron-yellow/20 flex flex-col items-center justify-center transition-all duration-500 hover:scale-110 hover:bg-macaron-yellow/30 relative">
-        <i class="fa fa-comment text-accent-yellow/70 mb-1"></i>
-        <span class="text-xs text-accent-yellow/80">回复管理</span>
+        <i class="fa fa-comment mb-1" style="color: #F3B59B;"></i>
+        <span class="text-xs" style="color: #F3B59B;">回复管理</span>
       </button>
     </div>
   </div>
@@ -192,7 +192,7 @@
   <div id="envelope-page" class="hidden fixed inset-0 bg-macaron-white/90 backdrop-blur-sm flex items-center justify-center z-50 transition-all duration-700">
     <div class="absolute top-6 left-6 z-10">
       <button id="envelope-back" class="w-12 h-12 rounded-full bg-white/70 flex items-center justify-center bubble-shadow transition-all duration-300 hover:scale-110">
-        <i class="fa fa-arrow-left text-accent-blue/70"></i>
+        <i class="fa fa-arrow-left" style="color: #0092C7;"></i>
       </button>
     </div>
     <div id="envelope" class="w-[90%] max-w-2xl h-[80%] max-h-[600px] rounded-3xl envelope-shadow flex flex-col overflow-hidden transition-all duration-500">
@@ -218,7 +218,7 @@
   <div id="ai-letter-page" class="hidden opacity-0 fixed inset-0 bg-macaron-white/90 backdrop-blur-sm flex items-center justify-center z-50 transition-all duration-700">
     <div class="absolute top-6 left-6 z-10">
       <button id="letter-back" class="w-12 h-12 rounded-full bg-white/70 flex items-center justify-center bubble-shadow transition-all duration-300 hover:scale-110">
-        <i class="fa fa-arrow-left text-accent-blue/70"></i>
+        <i class="fa fa-arrow-left" style="color: #0092C7;"></i>
       </button>
     </div>
     <div id="ai-letter" class="w-[90%] max-w-2xl h-[80%] max-h-[600px] rounded-3xl envelope-shadow flex flex-col overflow-hidden transition-all duration-500">
@@ -252,12 +252,12 @@
   <div id="appointment-page" class="hidden fixed inset-0 bg-macaron-white/90 backdrop-blur-sm flex items-center justify-center z-50 transition-all duration-700">
     <div class="absolute top-6 left-6 z-10">
       <button id="appointment-back" class="w-12 h-12 rounded-full bg-white/70 flex items-center justify-center bubble-shadow transition-all duration-300 hover:scale-110">
-        <i class="fa fa-arrow-left text-accent-blue/70"></i>
+        <i class="fa fa-arrow-left" style="color: #0092C7;"></i>
       </button>
     </div>
     <div class="w-[90%] max-w-2xl h-[80%] max-h-[600px] rounded-3xl envelope-shadow flex flex-col overflow-hidden transition-all duration-500 bg-white/80">
       <div class="px-6 py-4 flex justify-between items-center bg-macaron-blue/30">
-        <h3 class="text-xl font-light text-accent-blue/80">线下预约见面</h3>
+        <h3 class="text-xl font-light" style="color: #0092C7;">线下预约见面</h3>
         <button id="close-appointment" class="w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 hover:bg-white/50">
           <i class="fa fa-times"></i>
         </button>
@@ -283,7 +283,7 @@
         </div>
       </div>
       <div class="px-6 py-4 border-t border-gray-100 flex justify-end">
-        <button id="submit-appointment" class="px-8 py-3 rounded-full bg-accent-blue/30 text-accent-blue/80 transition-all duration-300 hover:scale-105 hover:bg-accent-blue/40">确认预约</button>
+        <button id="submit-appointment" class="px-8 py-3 rounded-full bg-accent-blue/30 transition-all duration-300 hover:scale-105 hover:bg-accent-blue/40" style="color: #0092C7;">确认预约</button>
       </div>
     </div>
   </div>
@@ -292,7 +292,7 @@
   <div id="student-appointment-page" class="hidden fixed inset-0 bg-macaron-white/90 backdrop-blur-sm flex items-center justify-center z-50 transition-all duration-700">
     <div class="w-[90%] max-w-4xl h-[80%] max-h-[600px] rounded-3xl envelope-shadow flex flex-col overflow-hidden transition-all duration-500 bg-white/80">
       <div class="px-6 py-4 flex justify-between items-center bg-macaron-blue/30">
-        <h3 class="text-xl font-light text-accent-blue/80">预约管理</h3>
+        <h3 class="text-xl font-light" style="color: #0092C7;">预约管理</h3>
         <button id="close-student-appointment" class="w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 hover:bg-white/50">
           <i class="fa fa-times"></i>
         </button>
@@ -308,7 +308,7 @@
   <div id="student-reply-page" class="hidden fixed inset-0 bg-macaron-white/90 backdrop-blur-sm flex items-center justify-center z-50 transition-all duration-700">
     <div class="w-[90%] max-w-4xl h-[80%] max-h-[600px] rounded-3xl envelope-shadow flex flex-col overflow-hidden transition-all duration-500 bg-white/80">
       <div class="px-6 py-4 flex justify-between items-center bg-macaron-yellow/30">
-        <h3 class="text-xl font-light text-accent-yellow/80">回复管理</h3>
+        <h3 class="text-xl font-light" style="color: #F3B59B;">回复管理</h3>
         <button id="close-student-reply" class="w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 hover:bg-white/50">
           <i class="fa fa-times"></i>
         </button>
@@ -324,7 +324,7 @@
   <div id="student-reply-detail" class="hidden fixed inset-0 bg-macaron-white/90 backdrop-blur-sm flex items-center justify-center z-[60] transition-all duration-700">
     <div class="w-[90%] max-w-2xl h-[70%] max-h-[500px] rounded-3xl envelope-shadow flex flex-col overflow-hidden transition-all duration-500 bg-white/80">
       <div class="px-6 py-4 flex justify-between items-center bg-macaron-yellow/30">
-        <h3 class="text-xl font-light text-accent-yellow/80">详情</h3>
+        <h3 class="text-xl font-light" style="color: #F3B59B;">详情</h3>
         <button id="close-student-reply-detail" class="w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 hover:bg-white/50">
           <i class="fa fa-times"></i>
         </button>
@@ -338,9 +338,9 @@
   <!-- 取消预约温馨提示弹窗 -->
   <div id="cancel-appointment-reminder" class="hidden fixed inset-0 bg-macaron-white/90 backdrop-blur-sm flex items-center justify-center z-[70] transition-all duration-700">
     <div class="w-[90%] max-w-md rounded-3xl envelope-shadow bg-white/90 p-8 text-center">
-      <i class="fa fa-heart text-5xl text-accent-pink/70 mb-4"></i>
+      <i class="fa fa-heart text-5xl mb-4" style="color: #F29C9C;"></i>
       <p class="text-lg font-light text-macaron-text/80 leading-relaxed mb-6">学生很需要你的帮助，<br>请尽量寻找其他时间与ta线下沟通哦～</p>
-      <button id="close-cancel-reminder" class="px-8 py-3 rounded-full bg-accent-pink/30 text-accent-pink/80 transition-all duration-300 hover:scale-105">知道了</button>
+      <button id="close-cancel-reminder" class="px-8 py-3 rounded-full bg-accent-pink/30 transition-all duration-300 hover:scale-105" style="color: #F29C9C;">知道了</button>
     </div>
   </div>
 
@@ -354,10 +354,10 @@
   <div id="teacher-page" class="hidden relative h-screen overflow-hidden transition-all duration-1000">
     <div class="absolute top-6 left-6">
       <button id="teacher-back" class="w-12 h-12 rounded-full bg-white/70 flex items-center justify-center bubble-shadow transition-all duration-300 hover:scale-110">
-        <i class="fa fa-arrow-left text-accent-pink/70"></i>
+        <i class="fa fa-arrow-left" style="color: #F29C9C;"></i>
       </button>
     </div>
-    <h2 class="text-center text-[clamp(1.5rem,3vw,2.5rem)] font-light pt-8 text-accent-pink/80">学生泡泡罐</h2>
+    <h2 class="text-center text-[clamp(1.5rem,3vw,2.5rem)] font-light pt-8" style="color: #F29C9C;">学生泡泡罐</h2>
     
     <!-- 泡泡罐 -->
     <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-[80%] max-w-3xl h-[60%] max-h-[500px] rounded-3xl jar-shadow bg-white/60 flex flex-col overflow-hidden">
@@ -396,16 +396,16 @@
     <!-- 仪表盘 -->
     <div class="absolute bottom-8 left-1/2 transform -translate-x-1/2 w-[90%] max-w-4xl h-24 rounded-full bg-white/70 monument-valley-shadow flex items-center justify-around px-4">
       <button id="dashboard-btn" class="w-16 h-16 rounded-full bg-macaron-pink/20 flex flex-col items-center justify-center transition-all duration-500 hover:scale-110 hover:bg-macaron-pink/30 relative">
-        <i class="fa fa-bar-chart text-accent-pink/70 mb-1"></i>
-        <span class="text-xs text-accent-pink/80">数据看板</span>
+        <i class="fa fa-bar-chart mb-1" style="color: #F29C9C;"></i>
+        <span class="text-xs" style="color: #F29C9C;">数据看板</span>
       </button>
       <button id="teacher-appointment-btn" class="w-16 h-16 rounded-full bg-macaron-blue/20 flex flex-col items-center justify-center transition-all duration-500 hover:scale-110 hover:bg-macaron-blue/30 relative">
-        <i class="fa fa-calendar text-accent-blue/70 mb-1"></i>
-        <span class="text-xs text-accent-blue/80">预约管理</span>
+        <i class="fa fa-calendar mb-1" style="color: #0092C7;"></i>
+        <span class="text-xs" style="color: #0092C7;">预约管理</span>
       </button>
       <button id="teacher-history-btn" class="w-16 h-16 rounded-full bg-macaron-yellow/20 flex flex-col items-center justify-center transition-all duration-500 hover:scale-110 hover:bg-macaron-yellow/30 relative">
-        <i class="fa fa-history text-accent-yellow/70 mb-1"></i>
-        <span class="text-xs text-accent-yellow/80">历史信息</span>
+        <i class="fa fa-history mb-1" style="color: #F3B59B;"></i>
+        <span class="text-xs" style="color: #F3B59B;">历史信息</span>
       </button>
     </div>
   </div>
@@ -414,7 +414,7 @@
   <div id="dashboard-page" class="hidden fixed inset-0 bg-macaron-white/90 backdrop-blur-sm flex items-center justify-center z-50 transition-all duration-700">
     <div class="w-[90%] max-w-4xl h-[80%] max-h-[600px] rounded-3xl envelope-shadow flex flex-col overflow-hidden transition-all duration-500 bg-white/80">
       <div class="px-6 py-4 flex justify-between items-center bg-macaron-pink/30">
-        <h3 class="text-xl font-light text-accent-pink/80">本月数据看板</h3>
+        <h3 class="text-xl font-light" style="color: #F29C9C;">本月数据看板</h3>
         <button id="close-dashboard" class="w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 hover:bg-white/50">
           <i class="fa fa-times"></i>
         </button>
@@ -441,7 +441,7 @@
             <h4 class="text-md font-light text-macaron-text/80">心理课主题建议</h4>
             <div class="flex items-center gap-2">
               <div class="relative group">
-                <button id="refresh-topic-suggestions" class="w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 hover:bg-white/50 text-macaron-text/60 hover:text-accent-blue/80">
+                <button id="refresh-topic-suggestions" class="w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 hover:bg-white/50 text-macaron-text/60" style="--hover-color: #0092C7;">
                   <i class="fa fa-refresh"></i>
                 </button>
                 <div class="absolute right-0 top-full mt-2 px-3 py-1 bg-gray-800 text-white text-xs rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap z-10">
@@ -449,7 +449,7 @@
                 </div>
               </div>
               <div class="relative group">
-                <button id="view-topic-detail" class="w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 hover:bg-white/50 text-macaron-text/60 hover:text-accent-blue/80">
+                <button id="view-topic-detail" class="w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 hover:bg-white/50 text-macaron-text/60" style="--hover-color: #0092C7;">
                   <i class="fa fa-file-text-o"></i>
                 </button>
                 <div class="absolute right-0 top-full mt-2 px-3 py-1 bg-gray-800 text-white text-xs rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap z-10">
@@ -460,15 +460,15 @@
           </div>
           <div id="topic-suggestions-list" class="space-y-3 flex-1 overflow-y-auto">
             <div class="flex items-center gap-3 p-3 rounded-xl bg-macaron-blue/20">
-              <span class="w-8 h-8 rounded-full bg-accent-blue/30 flex items-center justify-center text-accent-blue/80">1</span>
+              <span class="w-8 h-8 rounded-full bg-accent-blue/30 flex items-center justify-center" style="color: #0092C7;">1</span>
               <span class="text-sm text-macaron-text/80">人际交往技巧提升</span>
             </div>
             <div class="flex items-center gap-3 p-3 rounded-xl bg-macaron-yellow/20">
-              <span class="w-8 h-8 rounded-full bg-accent-yellow/30 flex items-center justify-center text-accent-yellow/80">2</span>
+              <span class="w-8 h-8 rounded-full bg-accent-yellow/30 flex items-center justify-center" style="color: #F3B59B;">2</span>
               <span class="text-sm text-macaron-text/80">学业压力管理方法</span>
             </div>
             <div class="flex items-center gap-3 p-3 rounded-xl bg-macaron-pink/20">
-              <span class="w-8 h-8 rounded-full bg-accent-pink/30 flex items-center justify-center text-accent-pink/80">3</span>
+              <span class="w-8 h-8 rounded-full bg-accent-pink/30 flex items-center justify-center" style="color: #F29C9C;">3</span>
               <span class="text-sm text-macaron-text/80">自我认同与价值感建立</span>
             </div>
           </div>
@@ -497,7 +497,7 @@
   <div id="topic-detail-modal" class="hidden fixed inset-0 bg-macaron-white/90 backdrop-blur-sm flex items-center justify-center z-50 transition-all duration-700">
     <div class="w-[90%] max-w-4xl h-[80%] max-h-[600px] rounded-3xl envelope-shadow flex flex-col overflow-hidden transition-all duration-500 bg-white/80">
       <div class="px-6 py-4 flex justify-between items-center bg-macaron-pink/30">
-        <h3 class="text-xl font-light text-accent-pink/80">本周心理课主题建议 - 详细报告</h3>
+        <h3 class="text-xl font-light" style="color: #F29C9C;">本周心理课主题建议 - 详细报告</h3>
         <button id="close-topic-detail" class="w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 hover:bg-white/50">
           <i class="fa fa-times"></i>
         </button>
@@ -515,9 +515,9 @@
     <div class="w-[94%] max-w-5xl h-[80%] max-h-[620px] rounded-3xl envelope-shadow flex flex-col overflow-hidden transition-all duration-500 bg-white/85">
       <div class="px-6 py-4 flex justify-between items-center bg-macaron-blue/30">
         <div class="flex items-center gap-4">
-          <h3 class="text-xl font-light text-accent-blue/80">预约管理</h3>
+          <h3 class="text-xl font-light" style="color: #0092C7;">预约管理</h3>
           <div class="flex gap-2">
-            <button id="view-calendar" class="px-4 py-2 rounded-full text-xs bg-accent-blue/30 text-accent-blue/80 transition-all duration-300 hover:scale-105">
+            <button id="view-calendar" class="px-4 py-2 rounded-full text-xs bg-accent-blue/30 transition-all duration-300 hover:scale-105" style="color: #0092C7;">
               <i class="fa fa-calendar mr-1"></i>周历视图
             </button>
             <button id="view-list" class="px-4 py-2 rounded-full text-xs bg-white/60 text-macaron-text/60 transition-all duration-300 hover:scale-105">
@@ -546,7 +546,7 @@
   <div id="teacher-history-page" class="hidden fixed inset-0 bg-macaron-white/90 backdrop-blur-sm flex items-center justify-center z-50 transition-all duration-700">
     <div class="w-[94%] max-w-5xl h-[80%] max-h-[620px] rounded-3xl envelope-shadow flex flex-col overflow-hidden transition-all duration-500 bg-white/85">
       <div class="px-6 py-4 flex justify-between items-center bg-macaron-yellow/30">
-        <h3 class="text-xl font-light text-accent-yellow/80">历史信息</h3>
+        <h3 class="text-xl font-light" style="color: #F3B59B;">历史信息</h3>
         <button id="close-teacher-history" class="w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 hover:bg-white/50">
           <i class="fa fa-times"></i>
         </button>
@@ -648,6 +648,19 @@
     function getStudentCategoryColor(categoryName) {
       return studentCategoryColors[categoryName] || 'blue';
     }
+    
+    // 颜色映射：将颜色名称转换为指定的马卡龙风格颜色值
+    function getMacaronTextColor(colorName) {
+      const colorMap = {
+        'blue': '#0092C7',      // 天蓝色
+        'yellow': '#F3B59B',    // 暖黄色
+        'pink': '#F29C9C',      // 粉红色
+        'green': '#00B359',     // 薄荷绿
+        'purple': '#98437F',    // 淡紫色
+        'orange': '#FFB74D'     // 橙色
+      };
+      return colorMap[colorName] || '#666666';
+    }
 
     function isForwardedToTeacher(question) {
       const value = question && question.forwarded_to_teacher;
@@ -701,6 +714,17 @@
           if (document.getElementById('teacher-page') && !document.getElementById('teacher-page').classList.contains('hidden')) {
             loadTeacherData();
             showFeedback('收到新的预约！', 'success');
+          }
+        });
+        
+        socket.on('new_reply', (data) => {
+          console.log('收到新回复:', data);
+          // 如果是学生端，显示弹窗提示
+          if (currentToken) {
+            const claims = JSON.parse(atob(currentToken.split('.')[1]));
+            if (claims.role === 'student') {
+              showFeedback('收到教师的回复，点击查看详情', 'success');
+            }
           }
         });
         
@@ -1945,7 +1969,7 @@
         const color = colors[index] || 'blue';
         return `
           <div class="flex items-center gap-3 p-3 rounded-xl bg-macaron-${color}/20">
-            <span class="w-8 h-8 rounded-full bg-accent-${color}/30 flex items-center justify-center text-accent-${color}/80">${index + 1}</span>
+            <span class="w-8 h-8 rounded-full bg-accent-${color}/30 flex items-center justify-center" style="color: ${getMacaronTextColor(color)};">${index + 1}</span>
             <span class="text-sm text-macaron-text/80">${topic}</span>
           </div>
         `;
@@ -2036,8 +2060,10 @@
       document.getElementById('appointment-calendar-grid').classList.remove('hidden');
       document.getElementById('appointment-list-view').classList.add('hidden');
       document.getElementById('view-calendar').classList.remove('bg-white/60', 'text-macaron-text/60');
-      document.getElementById('view-calendar').classList.add('bg-accent-blue/30', 'text-accent-blue/80');
-      document.getElementById('view-list').classList.remove('bg-accent-blue/30', 'text-accent-blue/80');
+      document.getElementById('view-calendar').classList.add('bg-accent-blue/30');
+      document.getElementById('view-calendar').style.color = '#0092C7';
+      document.getElementById('view-list').classList.remove('bg-accent-blue/30');
+      document.getElementById('view-list').style.color = '';
       document.getElementById('view-list').classList.add('bg-white/60', 'text-macaron-text/60');
     });
     
@@ -2045,8 +2071,10 @@
       document.getElementById('appointment-calendar-grid').classList.add('hidden');
       document.getElementById('appointment-list-view').classList.remove('hidden');
       document.getElementById('view-list').classList.remove('bg-white/60', 'text-macaron-text/60');
-      document.getElementById('view-list').classList.add('bg-accent-blue/30', 'text-accent-blue/80');
-      document.getElementById('view-calendar').classList.remove('bg-accent-blue/30', 'text-accent-blue/80');
+      document.getElementById('view-list').classList.add('bg-accent-blue/30');
+      document.getElementById('view-list').style.color = '#0092C7';
+      document.getElementById('view-calendar').classList.remove('bg-accent-blue/30');
+      document.getElementById('view-calendar').style.color = '';
       document.getElementById('view-calendar').classList.add('bg-white/60', 'text-macaron-text/60');
       loadAppointmentList();
     });
@@ -2474,7 +2502,7 @@
           `;
           
           detailActions.innerHTML = `
-                <button class="confirm-appointment px-6 py-2 rounded-full bg-accent-green/30 text-accent-green/80 transition-all duration-300 hover:scale-105 mr-3" data-id="${aptData.id}">确认预约</button>
+                <button class="confirm-appointment px-6 py-2 rounded-full bg-accent-green/30 transition-all duration-300 hover:scale-105 mr-3" style="color: #00B359;" data-id="${aptData.id}">确认预约</button>
                 <button class="cancel-appointment px-6 py-2 rounded-full bg-accent-red/30 text-accent-red/80 transition-all duration-300 hover:scale-105" data-id="${aptData.id}">取消预约</button>
           `;
 
@@ -2510,7 +2538,7 @@
           `;
           
           detailActions.innerHTML = `
-                <button class="send-reply px-6 py-2 rounded-full bg-accent-blue/30 text-accent-blue/80 transition-all duration-300 hover:scale-105" data-id="${id}">发送回复</button>
+                <button class="send-reply px-6 py-2 rounded-full bg-accent-blue/30 transition-all duration-300 hover:scale-105" style="color: #0092C7;" data-id="${id}">发送回复</button>
           `;
 
               document.querySelector('.send-reply')?.addEventListener('click', () => sendReply(id));
@@ -2542,7 +2570,7 @@
               `;
 
               detailActions.innerHTML = `
-                <button class="px-6 py-2 rounded-full bg-accent-purple/30 text-accent-purple/80 transition-all duration-300 hover:scale-105">查看完整记录</button>
+                <button class="px-6 py-2 rounded-full bg-accent-purple/30 transition-all duration-300 hover:scale-105" style="color: #98437F;">查看完整记录</button>
               `;
             } catch (error) {
               console.error('加载已闭环详情失败:', error);
@@ -2723,7 +2751,8 @@
             const color = getStudentCategoryColor(question.category_name);
             const hasReply = question.reply_count > 0 || (question.replies && question.replies.length > 0);
             const replyStatus = hasReply ? '已回复' : '未回复';
-            const replyStatusClass = hasReply ? 'bg-accent-green/20 text-accent-green/80' : 'bg-gray-200 text-gray-500';
+            const replyStatusClass = hasReply ? 'bg-accent-green/20' : 'bg-gray-200 text-gray-500';
+            const replyStatusStyle = hasReply ? 'style="color: #00B359;"' : '';
             const aptHtml = appointments && appointments.length > 0
               ? `<div class="mt-2 space-y-1">${appointments.map(apt => `<p class="text-xs text-macaron-text/60"><i class="fa fa-calendar-o mr-1"></i>${apt.real_name || '学生'} - ${apt.appointment_time}</p>`).join('')}</div>`
               : '';
@@ -2732,7 +2761,7 @@
               <div class="p-3 rounded-xl bg-white/70 bubble-shadow cursor-pointer hover:bg-white/90 transition-all teacher-history-item" data-question-id="${question.id}">
                 <div class="flex items-start justify-between gap-2 mb-2">
                   <div class="flex-1">
-                    <span class="inline-block px-3 py-1 rounded-full text-sm font-medium bg-accent-${color}/20 text-accent-${color}/80">${question.category_name || '未知类型'}</span>
+                    <span class="inline-block px-3 py-1 rounded-full text-sm font-medium bg-accent-${color}/20" style="color: ${getMacaronTextColor(color)};">${question.category_name || '未知类型'}</span>
                     <p class="text-xs text-macaron-text/60 mt-2">${new Date(question.created_at).toLocaleString('zh-CN')}</p>
                   </div>
                   <button class="teacher-delete-need-btn px-2 py-1 rounded-full text-xs bg-gray-100 text-macaron-text/60 hover:bg-red-100 hover:text-red-500 transition-all" data-id="${question.id}">
@@ -2740,7 +2769,7 @@
                   </button>
                 </div>
                 <div class="flex items-center gap-2 mb-2">
-                  <span class="px-2 py-1 rounded-full text-xs ${replyStatusClass}">${replyStatus}</span>
+                    <span class="px-2 py-1 rounded-full text-xs ${replyStatusClass}" ${replyStatusStyle}>${replyStatus}</span>
                 </div>
                 <div class="text-sm text-macaron-text/70 leading-relaxed max-h-20 overflow-hidden">${question.content || '学生未填写具体内容'}</div>
                 ${aptHtml}
@@ -2784,7 +2813,7 @@
               <div class="p-3 rounded-xl bg-white/70 bubble-shadow cursor-pointer hover:bg-white/90 transition-all teacher-history-item" data-question-id="${question.id}">
                 <div class="flex items-start justify-between gap-2 mb-2">
                   <div class="flex-1">
-                    <span class="inline-block px-3 py-1 rounded-full text-sm font-medium bg-accent-${color}/20 text-accent-${color}/80">${question.category_name || '未知类型'}</span>
+                    <span class="inline-block px-3 py-1 rounded-full text-sm font-medium bg-accent-${color}/20" style="color: ${getMacaronTextColor(color)};">${question.category_name || '未知类型'}</span>
                     <p class="text-xs text-macaron-text/60 mt-2">${new Date(question.updated_at || question.created_at).toLocaleString('zh-CN')}</p>
                   </div>
                   <button class="teacher-delete-resolved-btn px-2 py-1 rounded-full text-xs bg-gray-100 text-macaron-text/60 hover:bg-red-100 hover:text-red-500 transition-all" data-id="${question.id}">
@@ -2917,18 +2946,18 @@
             if (matchedApts.length > 0) {
               const apt = matchedApts[0];
               const statusMap = {
-                'pending': { text: '待确认', color: 'yellow', bg: 'bg-accent-yellow/25', hover: 'hover:bg-accent-yellow/35', textColor: 'text-accent-yellow/80' },
-                'confirmed': { text: '已确认', color: 'green', bg: 'bg-accent-green/25', hover: 'hover:bg-accent-green/35', textColor: 'text-accent-green/80' },
-                'cancelled': { text: '已取消', color: 'gray', bg: 'bg-gray-400/15', hover: 'hover:bg-gray-400/25', textColor: 'text-gray-500' },
-                'completed': { text: '已完成', color: 'blue', bg: 'bg-accent-blue/25', hover: 'hover:bg-accent-blue/35', textColor: 'text-accent-blue/80' }
+                'pending': { text: '待确认', color: 'yellow', bg: 'bg-accent-yellow/25', hover: 'hover:bg-accent-yellow/35', textColor: '#F3B59B' },
+                'confirmed': { text: '已确认', color: 'green', bg: 'bg-accent-green/25', hover: 'hover:bg-accent-green/35', textColor: '#00B359' },
+                'cancelled': { text: '已取消', color: 'gray', bg: 'bg-gray-400/15', hover: 'hover:bg-gray-400/25', textColor: '#666666' },
+                'completed': { text: '已完成', color: 'blue', bg: 'bg-accent-blue/25', hover: 'hover:bg-accent-blue/35', textColor: '#0092C7' }
               };
-              const statusInfo = statusMap[apt.status] || { text: apt.status, color: 'gray', bg: 'bg-gray-200/20', hover: 'hover:bg-gray-200/30', textColor: 'text-gray-500' };
+              const statusInfo = statusMap[apt.status] || { text: apt.status, color: 'gray', bg: 'bg-gray-200/20', hover: 'hover:bg-gray-200/30', textColor: '#666666' };
               
               calendarHtml += `
                 <td class="border-t border-gray-100/50 p-2">
                   <div class="appointment-slot-card cursor-pointer px-3 py-2 rounded-xl ${statusInfo.bg} ${statusInfo.hover} transition-all duration-300 transform hover:scale-105" data-apt-id="${apt.id}">
                     <p class="text-xs font-medium text-macaron-text/80">${apt.real_name || '学生'}</p>
-                    <p class="text-xs ${statusInfo.textColor} mt-1">${statusInfo.text}</p>
+                    <p class="text-xs mt-1" style="color: ${statusInfo.textColor};">${statusInfo.text}</p>
                   </div>
                 </td>
               `;
@@ -3005,8 +3034,8 @@
               <div class="flex justify-between items-start mb-3">
                 <div class="flex-1">
                   <div class="flex items-center gap-2 mb-2">
-                    <span class="px-3 py-1 rounded-full text-xs ${apt.status === 'cancelled' ? 'bg-gray-200 text-gray-500' : `bg-accent-${status.color}/20 text-accent-${status.color}/80`}">${status.text}</span>
-                    ${hasReply ? '<span class="px-3 py-1 rounded-full text-xs bg-accent-green/20 text-accent-green/80">已回复</span>' : '<span class="px-3 py-1 rounded-full text-xs bg-gray-200 text-gray-500">未回复</span>'}
+                    <span class="px-3 py-1 rounded-full text-xs ${apt.status === 'cancelled' ? 'bg-gray-200 text-gray-500' : `bg-accent-${status.color}/20`}" ${apt.status !== 'cancelled' ? `style="color: ${getMacaronTextColor(status.color)};"` : ''}>${status.text}</span>
+                    ${hasReply ? '<span class="px-3 py-1 rounded-full text-xs bg-accent-green/20" style="color: #00B359;">已回复</span>' : '<span class="px-3 py-1 rounded-full text-xs bg-gray-200 text-gray-500">未回复</span>'}
                   </div>
                   <p class="text-sm text-macaron-text/70 mb-1"><strong>学生姓名：</strong>${apt.real_name || '未知'}</p>
                   <p class="text-sm text-macaron-text/70 mb-1"><strong>预约时间：</strong>${apt.appointment_time}</p>
@@ -3095,7 +3124,7 @@
         `;
         
         detailActions.innerHTML = `
-          <button class="confirm-appointment px-6 py-2 rounded-full bg-accent-green/30 text-accent-green/80 transition-all duration-300 hover:scale-105 mr-3" data-id="${apt.id}">确认预约</button>
+          <button class="confirm-appointment px-6 py-2 rounded-full bg-accent-green/30 transition-all duration-300 hover:scale-105 mr-3" style="color: #00B359;" data-id="${apt.id}">确认预约</button>
           <button class="cancel-appointment px-6 py-2 rounded-full bg-accent-red/30 text-accent-red/80 transition-all duration-300 hover:scale-105" data-id="${apt.id}">取消预约</button>
           `;
         
@@ -3222,8 +3251,8 @@
               <div class="flex justify-between items-start mb-3">
                 <div class="flex-1">
                   <div class="flex items-center gap-2 mb-2">
-                    <span class="px-3 py-1 rounded-full text-xs bg-accent-${status.color}/20 text-accent-${status.color}/80">${status.text}</span>
-                    ${hasReply ? '<span class="px-3 py-1 rounded-full text-xs bg-accent-green/20 text-accent-green/80">已回复</span>' : '<span class="px-3 py-1 rounded-full text-xs bg-gray-200 text-gray-500">未回复</span>'}
+                    <span class="px-3 py-1 rounded-full text-xs bg-accent-${status.color}/20" style="color: ${getMacaronTextColor(status.color)};">${status.text}</span>
+                    ${hasReply ? '<span class="px-3 py-1 rounded-full text-xs bg-accent-green/20" style="color: #00B359;">已回复</span>' : '<span class="px-3 py-1 rounded-full text-xs bg-gray-200 text-gray-500">未回复</span>'}
                   </div>
                   <p class="text-sm text-macaron-text/70 mb-1"><strong>预约时间：</strong>${apt.appointment_time}</p>
                   <p class="text-sm text-macaron-text/70 mb-1"><strong>预约日期：</strong>${apt.created_at ? new Date(apt.created_at).toLocaleDateString('zh-CN') : '未知'}</p>
@@ -3385,7 +3414,7 @@
                 <p class="text-sm font-medium text-macaron-text/80 mb-1">问题类型</p>
                 <p class="text-sm text-macaron-text/70">${question.category_name || '未知'}</p>
               </div>
-              <span class="px-3 py-1 rounded-full text-xs bg-accent-${categoryColor}/20 text-accent-${categoryColor}/80">${statusText}</span>
+              <span class="px-3 py-1 rounded-full text-xs bg-accent-${categoryColor}/20" style="color: ${getMacaronTextColor(categoryColor)};">${statusText}</span>
             </div>
             <div class="p-3 rounded-xl bg-white/60">
               <p class="text-sm font-medium text-macaron-text/80 mb-2">你的倾诉内容</p>
@@ -3462,20 +3491,6 @@
       }
     }
     
-    // WebSocket实时弹窗提示
-    if (socket) {
-      // 学生端：收到教师回复
-      socket.on('new_reply', (data) => {
-        if (currentToken) {
-          const claims = JSON.parse(atob(currentToken.split('.')[1]));
-          if (claims.role === 'student') {
-            showFeedback('收到教师的回复，点击查看详情', 'success');
-          }
-        }
-      });
-      
-      // 教师端：收到学生信息（已有实现）
-    }
   </script>
 </body>
 </html>
