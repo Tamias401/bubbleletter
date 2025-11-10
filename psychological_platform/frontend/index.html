@@ -710,12 +710,20 @@
           // 如果是教师端，刷新数据并显示弹窗
           if (document.getElementById('teacher-page') && !document.getElementById('teacher-page').classList.contains('hidden')) {
             loadTeacherData();
-            const questionId = data.question_id;
+            const questionId = data.id || data.question_id;
             showFeedback('收到学生转发的问题，', 'success', false, '点击查看详情', () => {
               // 打开问题详情
               const bubble = document.querySelector(`[data-type="pending"][data-id="${questionId}"]`);
               if (bubble) {
                 bubble.click();
+              } else {
+                // 如果找不到bubble，直接打开详情
+                setTimeout(() => {
+                  const bubble2 = document.querySelector(`[data-type="pending"][data-id="${questionId}"]`);
+                  if (bubble2) {
+                    bubble2.click();
+                  }
+                }, 1000);
               }
             });
           }
@@ -726,7 +734,7 @@
           // 如果是教师端，刷新数据并显示弹窗
           if (document.getElementById('teacher-page') && !document.getElementById('teacher-page').classList.contains('hidden')) {
             loadTeacherData();
-            const appointmentId = data.appointment_id;
+            const appointmentId = data.id || data.appointment_id;
             showFeedback('收到新的预约，', 'success', false, '点击查看详情', async () => {
               // 打开预约详情
               try {
@@ -738,7 +746,7 @@
                 }, 100);
               } catch (error) {
                 console.error('加载预约详情失败:', error);
-                showFeedback('加载预约详情失败', 'warning');
+                showFeedback('加载预约详情失败: ' + (error.message || '未知错误'), 'warning');
               }
             });
           }
@@ -2257,15 +2265,34 @@
       }, 500);
     });
 
+    // 存储Chart实例
+    let top3Chart = null;
+    let countChart = null;
+    let studentChart = null;
+    
     // 初始化图表（从后端获取数据）
     async function initCharts() {
       try {
+        // 销毁已存在的Chart实例
+        if (top3Chart) {
+          top3Chart.destroy();
+          top3Chart = null;
+        }
+        if (countChart) {
+          countChart.destroy();
+          countChart = null;
+        }
+        if (studentChart) {
+          studentChart.destroy();
+          studentChart = null;
+        }
+        
         // 从后端获取统计数据
         const stats = await apiRequest('/dashboard/stats');
         
       // 高频问题TOP3
       const top3Ctx = document.getElementById('top3-chart').getContext('2d');
-      new Chart(top3Ctx, {
+      top3Chart = new Chart(top3Ctx, {
         type: 'pie',
         data: {
             labels: stats.top_questions.labels || ['暂无数据'],
@@ -2305,7 +2332,7 @@
       const countCtx = document.getElementById('count-chart').getContext('2d');
         const weeklyLabels = stats.weekly_stats.map(s => s.week);
         const weeklyData = stats.weekly_stats.map(s => s.count);
-      new Chart(countCtx, {
+      countChart = new Chart(countCtx, {
         type: 'bar',
         data: {
             labels: weeklyLabels.length > 0 ? weeklyLabels : ['第1周', '第2周', '第3周', '第4周'],
@@ -2367,7 +2394,7 @@
 
       // 高频咨询学生
       const studentCtx = document.getElementById('student-chart').getContext('2d');
-      new Chart(studentCtx, {
+      studentChart = new Chart(studentCtx, {
         type: 'bar',
         data: {
             labels: stats.student_stats.labels || ['暂无数据'],
@@ -2982,7 +3009,7 @@
                   </button>
                 </div>
                 <div class="text-sm text-macaron-text/70 leading-relaxed max-h-20 overflow-hidden">${question.content || '学生未填写具体内容'}</div>
-                <p class="mt-2 text-xs text-accent-${color}/70"><i class="fa fa-check-circle mr-1"></i>学生选择自助解决</p>
+                <p class="mt-2 text-xs" style="color: #00B359;"><i class="fa fa-check-circle mr-1"></i>学生选择自助解决</p>
               </div>
             `;
           }).join('');
