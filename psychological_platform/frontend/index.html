@@ -345,7 +345,7 @@
   </div>
 
   <!-- 学生端 - 反馈提示 -->
-  <div id="feedback-toast" class="hidden fixed bottom-8 left-1/2 transform -translate-x-1/2 bg-white/90 rounded-full px-6 py-3 bubble-shadow flex items-center gap-3 z-50 animate-bounce-soft">
+  <div id="feedback-toast" class="hidden fixed bottom-8 left-1/2 transform -translate-x-1/2 bg-white/90 rounded-full px-6 py-3 bubble-shadow flex items-center gap-3 z-[70] animate-bounce-soft">
     <i id="feedback-icon" class="fa fa-check-circle"></i>
     <span id="feedback-text"></span>
   </div>
@@ -486,7 +486,7 @@
     <div class="w-[90%] max-w-md rounded-3xl envelope-shadow flex flex-col overflow-hidden transition-all duration-500 bg-white/90 p-6">
       <div class="text-center mb-4">
         <h3 class="text-lg font-light text-macaron-text/80 mb-2">正在生成AI总结报告</h3>
-        <p class="text-sm text-macaron-text/60">请稍候，这可能需要一些时间...</p>
+        <p class="text-sm text-macaron-text/60">预计等待20s-30s，请稍候...</p>
       </div>
       <div class="w-full bg-gray-200 rounded-full h-3 mb-4 overflow-hidden">
         <div id="progress-bar" class="h-full bg-gradient-to-r from-accent-blue/60 to-accent-pink/60 rounded-full transition-all duration-300" style="width: 0%"></div>
@@ -1788,20 +1788,32 @@
         modal.classList.add('opacity-100');
       }, 100);
       
-      // 模拟进度：前15秒随机前进到60%-70%
+      // 模拟进度：前30秒随机前进到90%，之后慢速前进
       let currentProgress = 0;
-      const targetProgress = 60 + Math.random() * 10; // 60-70%
-      const duration = 15000; // 15秒
+      const targetProgress = 90; // 90%
+      const fastDuration = 30000; // 30秒
       const startTime = Date.now();
+      let fastPhaseComplete = false;
       
       const progressInterval = setInterval(() => {
         const elapsed = Date.now() - startTime;
-        if (elapsed >= duration) {
+        
+        if (!fastPhaseComplete && elapsed < fastDuration) {
+          // 前30秒快速前进到90%
+          currentProgress = (elapsed / fastDuration) * targetProgress;
+        } else if (!fastPhaseComplete && elapsed >= fastDuration) {
+          // 30秒后到达90%
           currentProgress = targetProgress;
-          clearInterval(progressInterval);
+          fastPhaseComplete = true;
         } else {
-          currentProgress = (elapsed / duration) * targetProgress;
+          // 30秒后慢速前进（每2秒前进1%）
+          const slowElapsed = elapsed - fastDuration;
+          const slowProgress = Math.min(slowElapsed / 2000, 10); // 最多再前进10%
+          currentProgress = targetProgress + slowProgress;
         }
+        
+        // 限制在100%以内
+        currentProgress = Math.min(currentProgress, 100);
         
         progressBar.style.width = currentProgress + '%';
         progressText.textContent = Math.round(currentProgress) + '%';
@@ -1853,6 +1865,13 @@
         // 隐藏进度条弹窗
         hideProgressModal();
         
+        // 保存到localStorage
+        localStorage.setItem('weekly_summary', JSON.stringify({
+          summary: response.summary,
+          suggestions: response.suggestions,
+          timestamp: Date.now()
+        }));
+        
         // 更新建议列表
         updateTopicSuggestions(response.suggestions);
         
@@ -1873,19 +1892,42 @@
     // 心理课主题建议 - 详情按钮
     document.getElementById('view-topic-detail')?.addEventListener('click', async () => {
       try {
-        // 尝试获取已保存的总结报告
-        const response = await apiRequest('/dashboard/weekly-summary', {
-          method: 'GET'
-        });
-        
-        showTopicDetail(response.summary, response.suggestions);
-      } catch (error) {
-        if (error.status === 404) {
-          showFeedback('暂无总结报告，请先点击刷新按钮生成', 'warning');
-        } else {
-          console.error('获取总结报告失败:', error);
-          showFeedback('获取总结报告失败: ' + (error.message || '未知错误'), 'error');
+        // 先从localStorage获取
+        const savedData = localStorage.getItem('weekly_summary');
+        if (savedData) {
+          const data = JSON.parse(savedData);
+          // 检查是否过期（24小时）
+          const oneDay = 24 * 60 * 60 * 1000;
+          if (Date.now() - data.timestamp < oneDay) {
+            showTopicDetail(data.summary, data.suggestions);
+            return;
+          }
         }
+        
+        // 如果localStorage没有，尝试从后端获取
+        try {
+          const response = await apiRequest('/dashboard/weekly-summary', {
+            method: 'GET'
+          });
+          
+          // 保存到localStorage
+          localStorage.setItem('weekly_summary', JSON.stringify({
+            summary: response.summary,
+            suggestions: response.suggestions,
+            timestamp: Date.now()
+          }));
+          
+          showTopicDetail(response.summary, response.suggestions);
+        } catch (apiError) {
+          if (apiError.status === 404) {
+            showFeedback('暂无总结报告，请先点击刷新按钮生成', 'warning');
+          } else {
+            throw apiError;
+          }
+        }
+      } catch (error) {
+        console.error('获取总结报告失败:', error);
+        showFeedback('获取总结报告失败: ' + (error.message || '未知错误'), 'error');
       }
     });
 
@@ -2097,6 +2139,23 @@
           plugins: {
             legend: {
               display: false
+            },
+            tooltip: {
+              callbacks: {
+                afterLabel: function(context) {
+                  const value = context.parsed.y;
+                  if (value && value > 10) {
+                    return '\n💙 本周咨询量较大，您辛苦了！记得照顾好自己～';
+                  }
+                  return '';
+                }
+              },
+              padding: 12,
+              backgroundColor: 'rgba(0, 0, 0, 0.8)',
+              titleColor: '#fff',
+              bodyColor: '#fff',
+              borderColor: 'rgba(255, 255, 255, 0.1)',
+              borderWidth: 1
             }
           },
           scales: {
