@@ -348,6 +348,9 @@
   <div id="feedback-toast" class="hidden fixed bottom-8 left-1/2 transform -translate-x-1/2 bg-white/90 rounded-full px-6 py-3 bubble-shadow flex items-center gap-3 z-[70] animate-bounce-soft">
     <i id="feedback-icon" class="fa fa-check-circle"></i>
     <span id="feedback-text"></span>
+    <button id="close-feedback-toast" class="ml-2 w-5 h-5 rounded-full flex items-center justify-center hover:bg-gray-200 text-macaron-text/60 hidden">
+      <i class="fa fa-times text-xs"></i>
+    </button>
   </div>
 
   <!-- 教师端 - 泡泡罐页面 -->
@@ -479,7 +482,10 @@
 
   <!-- 进度条弹窗 -->
   <div id="progress-modal" class="hidden fixed inset-0 bg-macaron-white/90 backdrop-blur-sm flex items-center justify-center z-[60] transition-all duration-700">
-    <div class="w-[90%] max-w-md rounded-3xl envelope-shadow flex flex-col overflow-hidden transition-all duration-500 bg-white/90 p-6">
+    <div class="w-[90%] max-w-md rounded-3xl envelope-shadow flex flex-col overflow-hidden transition-all duration-500 bg-white/90 p-6 relative">
+      <button id="close-progress-modal" class="absolute top-4 right-4 w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 hover:bg-gray-100 text-macaron-text/60">
+        <i class="fa fa-times"></i>
+      </button>
       <div class="text-center mb-4">
         <h3 class="text-lg font-light text-macaron-text/80 mb-2">正在生成AI总结报告</h3>
         <p class="text-sm text-macaron-text/60">预计等待20s-30s，请稍候...</p>
@@ -723,7 +729,14 @@
           if (currentToken) {
             const claims = JSON.parse(atob(currentToken.split('.')[1]));
             if (claims.role === 'student') {
-              showFeedback('收到教师的回复，点击查看详情', 'success');
+              showFeedback('收到教师的回复，', 'success', false, '点击查看详情', () => {
+                // 打开回复管理页面
+                document.getElementById('student-reply-page').classList.remove('hidden');
+                setTimeout(() => {
+                  document.getElementById('student-reply-page').classList.add('opacity-100');
+                  loadStudentReplies();
+                }, 100);
+              });
             }
           }
         });
@@ -1725,10 +1738,11 @@
     let feedbackTimer = null;
 
     // 显示反馈提示
-    function showFeedback(text, type, autoHide = true) {
+    function showFeedback(text, type, autoHide = true, linkText = null, linkAction = null) {
       const toast = document.getElementById('feedback-toast');
       const icon = document.getElementById('feedback-icon');
       const textEl = document.getElementById('feedback-text');
+      const closeBtn = document.getElementById('close-feedback-toast');
       
       // 清除之前的定时器
       if (feedbackTimer) {
@@ -1747,15 +1761,35 @@
         toast.style.border = '1px solid var(--tw-color-accent-yellow)/30';
       }
       
-      // 设置文本
-      textEl.textContent = text;
+      // 设置文本和链接
+      if (linkText && linkAction) {
+        textEl.innerHTML = `${text} <a href="#" class="underline font-medium ml-1" style="color: #0092C7;" id="feedback-link">${linkText}</a>`;
+        const link = document.getElementById('feedback-link');
+        if (link) {
+          link.addEventListener('click', (e) => {
+            e.preventDefault();
+            linkAction();
+            hideFeedback();
+          });
+        }
+        // 显示关闭按钮
+        if (closeBtn) {
+          closeBtn.classList.remove('hidden');
+        }
+      } else {
+        textEl.textContent = text;
+        // 隐藏关闭按钮
+        if (closeBtn) {
+          closeBtn.classList.add('hidden');
+        }
+      }
       
       // 显示提示
       toast.classList.remove('hidden');
       toast.classList.remove('opacity-0');
       
-      // 如果autoHide为true，3秒后自动隐藏
-      if (autoHide) {
+      // 如果autoHide为true且没有链接，3秒后自动隐藏
+      if (autoHide && !linkText) {
         feedbackTimer = setTimeout(() => {
           hideFeedback();
         }, 3000);
@@ -1769,12 +1803,24 @@
         clearTimeout(feedbackTimer);
         feedbackTimer = null;
       }
-        toast.classList.add('opacity-0');
-        setTimeout(() => {
-          toast.classList.add('hidden');
-          toast.classList.remove('opacity-0');
-        }, 500);
+      
+      // 清除链接事件监听器
+      const link = document.getElementById('feedback-link');
+      if (link) {
+        link.replaceWith(link.cloneNode(true));
+      }
+      
+      toast.classList.add('opacity-0');
+      setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('opacity-0');
+      }, 500);
     }
+    
+    // 关闭反馈提示按钮
+    document.getElementById('close-feedback-toast')?.addEventListener('click', () => {
+      hideFeedback();
+    });
 
     // 教师端 - 数据看板
     document.getElementById('dashboard-btn').addEventListener('click', () => {
@@ -1794,6 +1840,9 @@
     });
 
     // 显示/隐藏进度条弹窗
+    let currentAbortController = null;
+    let currentProgressInterval = null;
+    
     function showProgressModal() {
       const modal = document.getElementById('progress-modal');
       const progressBar = document.getElementById('progress-bar');
@@ -1810,14 +1859,15 @@
         modal.classList.add('opacity-100');
       }, 100);
       
-      // 模拟进度：前30秒随机前进到90%，之后慢速前进
+      // 模拟进度：前30秒快速前进到90%，之后慢速前进到99%，停在99%等待AI完成
       let currentProgress = 0;
       const targetProgress = 90; // 90%
       const fastDuration = 30000; // 30秒
       const startTime = Date.now();
       let fastPhaseComplete = false;
+      let slowPhaseComplete = false;
       
-      const progressInterval = setInterval(() => {
+      currentProgressInterval = setInterval(() => {
         const elapsed = Date.now() - startTime;
         
         if (!fastPhaseComplete && elapsed < fastDuration) {
@@ -1827,26 +1877,48 @@
           // 30秒后到达90%
           currentProgress = targetProgress;
           fastPhaseComplete = true;
-        } else {
-          // 30秒后慢速前进（每2秒前进1%）
+        } else if (!slowPhaseComplete) {
+          // 30秒后慢速前进到99%（每2秒前进1%）
           const slowElapsed = elapsed - fastDuration;
-          const slowProgress = Math.min(slowElapsed / 2000, 10); // 最多再前进10%
+          const slowProgress = Math.min(slowElapsed / 2000, 9); // 最多再前进9%到99%
           currentProgress = targetProgress + slowProgress;
+          
+          if (currentProgress >= 99) {
+            currentProgress = 99;
+            slowPhaseComplete = true;
+            // 停在99%处
+            if (currentProgressInterval) {
+              clearInterval(currentProgressInterval);
+              currentProgressInterval = null;
+            }
+          }
         }
         
-        // 限制在100%以内
-        currentProgress = Math.min(currentProgress, 100);
+        // 限制在99%以内（等待AI完成）
+        currentProgress = Math.min(currentProgress, 99);
         
         progressBar.style.width = currentProgress + '%';
         progressText.textContent = Math.round(currentProgress) + '%';
       }, 100);
       
-      return { progressInterval, targetProgress };
+      return { progressInterval: currentProgressInterval };
     }
     
     function hideProgressModal() {
       const modal = document.getElementById('progress-modal');
       if (!modal) return;
+      
+      // 清除进度条定时器
+      if (currentProgressInterval) {
+        clearInterval(currentProgressInterval);
+        currentProgressInterval = null;
+      }
+      
+      // 终止API请求
+      if (currentAbortController) {
+        currentAbortController.abort();
+        currentAbortController = null;
+      }
       
       modal.classList.remove('opacity-100');
       setTimeout(() => {
@@ -1859,26 +1931,59 @@
       const progressText = document.getElementById('progress-text');
       if (!progressBar || !progressText) return;
       
+      // 清除进度条定时器
+      if (currentProgressInterval) {
+        clearInterval(currentProgressInterval);
+        currentProgressInterval = null;
+      }
+      
       progressBar.style.width = '100%';
       progressText.textContent = '100%';
     }
+    
+    // 关闭进度条弹窗按钮
+    document.getElementById('close-progress-modal')?.addEventListener('click', () => {
+      hideProgressModal();
+      showFeedback('已取消生成总结报告', 'warning');
+    });
 
     // 心理课主题建议 - 刷新按钮
     document.getElementById('refresh-topic-suggestions')?.addEventListener('click', async () => {
       let progressData = null;
       try {
+        // 创建AbortController用于取消请求
+        currentAbortController = new AbortController();
+        
         // 显示进度条弹窗
         progressData = showProgressModal();
         
         // 调用API生成总结报告
-        const response = await apiRequest('/dashboard/weekly-summary', {
-          method: 'POST'
+        const response = await fetch(`${API_BASE_URL}/dashboard/weekly-summary`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${currentToken}`
+          },
+          signal: currentAbortController.signal
         });
         
-        // 更新进度到100%
-        if (progressData && progressData.progressInterval) {
-          clearInterval(progressData.progressInterval);
+        if (response.status === 401 || response.status === 422) {
+          localStorage.removeItem('token');
+          currentToken = null;
+          showFeedback('登录已过期，请重新登录', 'warning');
+          setTimeout(() => {
+            window.location.reload();
+          }, 2000);
+          throw new Error('Token失效');
         }
+        
+        const data = await response.json();
+        
+        if (!response.ok) {
+          throw new Error(data.error || data.msg || '请求失败');
+        }
+        
+        // 更新进度到100%
         updateProgressTo100();
         
         // 等待一小段时间让用户看到100%
@@ -1886,27 +1991,35 @@
         
         // 隐藏进度条弹窗
         hideProgressModal();
+        currentAbortController = null;
         
         // 保存到localStorage
         localStorage.setItem('weekly_summary', JSON.stringify({
-          summary: response.summary,
-          suggestions: response.suggestions,
+          summary: data.summary,
+          suggestions: data.suggestions,
           timestamp: Date.now()
         }));
         
         // 更新建议列表
-        updateTopicSuggestions(response.suggestions);
+        updateTopicSuggestions(data.suggestions);
         
         // 显示详情窗口
-        showTopicDetail(response.summary, response.suggestions);
+        showTopicDetail(data.summary, data.suggestions);
         
         showFeedback('总结报告生成成功！', 'success');
       } catch (error) {
         console.error('生成总结报告失败:', error);
+        
+        // 如果是用户主动取消，不显示错误提示
+        if (error.name === 'AbortError') {
+          return;
+        }
+        
         if (progressData && progressData.progressInterval) {
           clearInterval(progressData.progressInterval);
         }
         hideProgressModal();
+        currentAbortController = null;
         showFeedback('生成总结报告失败: ' + (error.message || '未知错误'), 'error');
       }
     });
