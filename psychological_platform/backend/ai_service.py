@@ -156,6 +156,154 @@ class AIService:
         except Exception as e:
             logger.error(f"数据总结生成失败: {e}", exc_info=True)
             return None
+    
+    def generate_weekly_summary_with_suggestions(self, questions_data: list) -> Optional[dict]:
+        """
+        生成本周心理问题总结报告，包含三条心理课主题建议
+        
+        Args:
+            questions_data: 本周问题列表，每个问题包含 category_name, content 等字段
+            
+        Returns:
+            包含 'summary' 和 'suggestions' 的字典，如果失败返回None
+            suggestions 是包含三条建议的列表
+        """
+        logger.info("=" * 80)
+        logger.info(f"【本周总结报告生成请求】")
+        logger.info(f"问题数量: {len(questions_data)}")
+        logger.info("=" * 80)
+        
+        try:
+            # 统计各类别问题数量
+            category_counts = {}
+            category_examples = {}
+            for q in questions_data:
+                category = q.get('category_name', '其他')
+                if category not in category_counts:
+                    category_counts[category] = 0
+                    category_examples[category] = []
+                category_counts[category] += 1
+                if len(category_examples[category]) < 2 and q.get('content'):
+                    category_examples[category].append(q.get('content', '')[:100])  # 只取前100字作为示例
+            
+            # 构建问题统计文本
+            stats_text = "本周学生心理问题统计：\n"
+            for category, count in sorted(category_counts.items(), key=lambda x: x[1], reverse=True):
+                stats_text += f"- {category}: {count}次\n"
+                if category_examples[category]:
+                    stats_text += f"  示例：{category_examples[category][0]}\n"
+            
+            system_prompt = """你是一位专业的心理健康教育专家，擅长分析学生心理问题数据并给出教学建议。
+你需要根据本周学生心理问题的统计数据，生成一份总结报告，并在最后严格按照指定格式输出三条心理课主题建议。"""
+            
+            user_prompt = f"""{stats_text}
+
+请根据以上数据，生成一份本周学生心理问题总结报告。报告应包括：
+1. 对本周学生心理问题的整体分析（200-300字）
+2. 主要问题类型的深入分析
+3. 问题趋势和特点总结
+
+**重要：在报告的最后，必须严格按照以下格式输出三条心理课主题建议：**
+
+【心理课主题建议】
+1. [第一条建议，10-15字]
+2. [第二条建议，10-15字]
+3. [第三条建议，10-15字]
+
+注意：
+- 建议必须具体、可操作，针对本周出现的主要问题类型
+- 建议格式必须严格遵循上述格式，每条建议前必须有数字编号和点号
+- 建议内容要简洁明了，适合作为心理课主题"""
+            
+            logger.info(f"提示词: {user_prompt[:500]}...")
+            
+            response = self.client.chat.completions.create(
+                model=self.model,
+                messages=[
+                    {'role': 'system', 'content': system_prompt},
+                    {'role': 'user', 'content': user_prompt}
+                ],
+                stream=False,
+                temperature=0.7,
+                max_tokens=2048
+            )
+            
+            full_content = response.choices[0].message.content.strip()
+            
+            logger.info("-" * 80)
+            logger.info(f"【AI生成的完整内容】")
+            logger.info(f"长度: {len(full_content)} 字符")
+            logger.info(f"完整内容:\n{full_content}")
+            logger.info("-" * 80)
+            
+            # 解析建议部分
+            import re
+            suggestions = []
+            
+            # 尝试匹配【心理课主题建议】部分
+            suggestion_pattern = r'【心理课主题建议】\s*\n((?:\d+\.\s*[^\n]+\n?){3})'
+            match = re.search(suggestion_pattern, full_content, re.MULTILINE)
+            
+            if match:
+                suggestions_text = match.group(1)
+                # 提取三条建议
+                suggestion_items = re.findall(r'\d+\.\s*([^\n]+)', suggestions_text)
+                suggestions = [item.strip() for item in suggestion_items[:3]]
+            else:
+                # 如果没有找到标准格式，尝试匹配数字编号的建议
+                suggestion_items = re.findall(r'(?:^|\n)\s*\d+\.\s*([^\n]{10,20})', full_content, re.MULTILINE)
+                suggestions = [item.strip() for item in suggestion_items[:3]]
+            
+            # 如果还是没找到，尝试从最后几行提取
+            if len(suggestions) < 3:
+                lines = full_content.split('\n')
+                for line in reversed(lines[-10:]):  # 检查最后10行
+                    match = re.match(r'^\s*\d+\.\s*(.+)', line.strip())
+                    if match:
+                        suggestions.insert(0, match.group(1).strip())
+                        if len(suggestions) >= 3:
+                            break
+                suggestions = suggestions[:3]
+            
+            # 如果仍然不足3条，使用默认建议
+            if len(suggestions) < 3:
+                logger.warning(f"未能提取到足够的建议，已提取: {suggestions}")
+                # 根据问题类型生成默认建议
+                top_categories = sorted(category_counts.items(), key=lambda x: x[1], reverse=True)[:3]
+                default_suggestions_map = {
+                    '学业压力': '学业压力管理方法',
+                    '人际矛盾': '人际沟通与冲突调节',
+                    '情绪低落': '情绪管理与自我调节',
+                    '家庭困扰': '家庭沟通与情感支持',
+                    '自我认同': '自我认同与价值感建立',
+                    '其他': '心理健康基础知识'
+                }
+                for i, (cat, _) in enumerate(top_categories):
+                    if len(suggestions) < 3:
+                        suggestions.append(default_suggestions_map.get(cat, '心理健康主题'))
+            
+            # 分离总结报告和建议部分
+            summary = full_content
+            if match:
+                # 移除建议部分，只保留总结报告
+                summary = full_content[:match.start()].strip()
+            
+            result = {
+                'summary': summary,
+                'suggestions': suggestions[:3]  # 确保只有3条
+            }
+            
+            logger.info("-" * 80)
+            logger.info(f"【解析结果】")
+            logger.info(f"总结报告长度: {len(result['summary'])} 字符")
+            logger.info(f"建议数量: {len(result['suggestions'])}")
+            logger.info(f"建议内容: {result['suggestions']}")
+            logger.info("=" * 80)
+            
+            return result
+        except Exception as e:
+            logger.error(f"本周总结报告生成失败: {e}", exc_info=True)
+            return None
 
 # 全局AI服务实例
 ai_service = AIService()

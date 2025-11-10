@@ -1,4 +1,4 @@
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, session
 from flask_jwt_extended import (
     JWTManager, create_access_token, jwt_required, 
     get_jwt_identity, get_jwt, decode_token
@@ -769,15 +769,19 @@ def get_dashboard_stats():
             'count': count
         })
     
-    # 3. 高频咨询学生（匿名，按咨询次数排序）
+    # 3. 高频咨询学生（实名，按咨询次数排序）
+    # 统计预约时输入的姓名及其对应的咨询次数
     student_stats = db.session.query(
-        Question.student_id,
-        func.count(Question.id).label('count')
-    ).group_by(Question.student_id).order_by(func.count(Question.id).desc()).limit(5).all()
+        Appointment.real_name,
+        func.count(Appointment.id).label('count')
+    ).filter(
+        Appointment.real_name.isnot(None),
+        Appointment.real_name != ''
+    ).group_by(Appointment.real_name).order_by(func.count(Appointment.id).desc()).limit(3).all()
     
     student_data = {
-        'labels': [f'匿名{chr(65+i)}' for i in range(len(student_stats))],  # 匿名A, B, C...
-        'data': [stat[1] for stat in student_stats]
+        'labels': [stat[0] for stat in student_stats] if student_stats else ['暂无数据'],
+        'data': [stat[1] for stat in student_stats] if student_stats else [0]
     }
     
     # 4. 心理课主题建议（基于高频问题）
@@ -807,6 +811,66 @@ def get_dashboard_stats():
         'weekly_stats': weekly_stats,
         'student_stats': student_data,
         'topic_suggestions': topic_suggestions
+    }), 200
+
+@app.route('/api/dashboard/weekly-summary', methods=['POST'])
+@jwt_required()
+def generate_weekly_summary():
+    """生成本周心理问题总结报告"""
+    claims = get_jwt()
+    
+    if claims.get('role') != 'teacher':
+        return jsonify({'error': '只有教师可以生成总结报告'}), 403
+    
+    from datetime import datetime, timedelta
+    
+    # 获取本周的问题（最近7天）
+    week_start = datetime.utcnow() - timedelta(days=7)
+    questions = Question.query.filter(
+        Question.created_at >= week_start
+    ).all()
+    
+    # 转换为字典格式
+    questions_data = []
+    for q in questions:
+        q_dict = q.to_dict()
+        questions_data.append({
+            'category_name': q_dict.get('category_name', '其他'),
+            'content': q_dict.get('content', '')
+        })
+    
+    # 调用AI服务生成总结报告
+    result = ai_service.generate_weekly_summary_with_suggestions(questions_data)
+    
+    if not result:
+        return jsonify({'error': '生成总结报告失败'}), 500
+    
+    # 将结果存储到session中（简单实现，实际可以使用数据库）
+    session['weekly_summary'] = result
+    session.permanent = True
+    
+    return jsonify({
+        'summary': result['summary'],
+        'suggestions': result['suggestions']
+    }), 200
+
+@app.route('/api/dashboard/weekly-summary', methods=['GET'])
+@jwt_required()
+def get_weekly_summary():
+    """获取已保存的本周总结报告"""
+    claims = get_jwt()
+    
+    if claims.get('role') != 'teacher':
+        return jsonify({'error': '只有教师可以查看总结报告'}), 403
+    
+    result = session.get('weekly_summary')
+    
+    if not result:
+        return jsonify({'error': '暂无总结报告，请先生成'}), 404
+    
+    return jsonify({
+        'summary': result['summary'],
+        'suggestions': result['suggestions']
     }), 200
 
 # ==================== 初始化数据库 ====================

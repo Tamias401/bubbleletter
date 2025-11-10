@@ -21,6 +21,11 @@ class Config:
     JWT_SECRET_KEY = os.getenv('JWT_SECRET_KEY', 'your-secret-key-change-in-production')
     JWT_ACCESS_TOKEN_EXPIRES = 86400  # 24小时
     
+    # Session配置
+    SECRET_KEY = os.getenv('SECRET_KEY', 'your-secret-key-change-in-production')  # Session密钥
+    SESSION_PERMANENT = True
+    PERMANENT_SESSION_LIFETIME = 86400  # 24小时
+    
     # 加密密钥（用于数据加密）
     ENCRYPTION_KEY = os.getenv('ENCRYPTION_KEY', 'your-encryption-key-32-chars!!')
     

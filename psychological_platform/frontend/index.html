@@ -436,13 +436,33 @@
         </div>
         <!-- 高频咨询学生 -->
         <div class="bg-white/60 rounded-2xl p-4 bubble-shadow h-64">
-          <h4 class="text-md font-light text-macaron-text/80 mb-4">高频咨询学生（匿名）</h4>
+          <h4 class="text-md font-light text-macaron-text/80 mb-4">高频咨询学生（实名）</h4>
           <canvas id="student-chart"></canvas>
         </div>
         <!-- 心理课主题建议 -->
-        <div class="bg-white/60 rounded-2xl p-4 bubble-shadow h-64 flex flex-col justify-center">
-          <h4 class="text-md font-light text-macaron-text/80 mb-4">心理课主题建议</h4>
-          <div class="space-y-3">
+        <div class="bg-white/60 rounded-2xl p-4 bubble-shadow h-64 flex flex-col relative">
+          <div class="flex items-center justify-between mb-4">
+            <h4 class="text-md font-light text-macaron-text/80">心理课主题建议</h4>
+            <div class="flex items-center gap-2">
+              <div class="relative group">
+                <button id="refresh-topic-suggestions" class="w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 hover:bg-white/50 text-macaron-text/60 hover:text-accent-blue/80">
+                  <i class="fa fa-refresh"></i>
+                </button>
+                <div class="absolute right-0 top-full mt-2 px-3 py-1 bg-gray-800 text-white text-xs rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap z-10">
+                  刷新：生成新的AI总结报告
+                </div>
+              </div>
+              <div class="relative group">
+                <button id="view-topic-detail" class="w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 hover:bg-white/50 text-macaron-text/60 hover:text-accent-blue/80">
+                  <i class="fa fa-file-text-o"></i>
+                </button>
+                <div class="absolute right-0 top-full mt-2 px-3 py-1 bg-gray-800 text-white text-xs rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap z-10">
+                  详情：查看已生成的总结报告
+                </div>
+              </div>
+            </div>
+          </div>
+          <div id="topic-suggestions-list" class="space-y-3 flex-1 overflow-y-auto">
             <div class="flex items-center gap-3 p-3 rounded-xl bg-macaron-blue/20">
               <span class="w-8 h-8 rounded-full bg-accent-blue/30 flex items-center justify-center text-accent-blue/80">1</span>
               <span class="text-sm text-macaron-text/80">人际交往技巧提升</span>
@@ -456,6 +476,39 @@
               <span class="text-sm text-macaron-text/80">自我认同与价值感建立</span>
             </div>
           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 进度条弹窗 -->
+  <div id="progress-modal" class="hidden fixed inset-0 bg-macaron-white/90 backdrop-blur-sm flex items-center justify-center z-[60] transition-all duration-700">
+    <div class="w-[90%] max-w-md rounded-3xl envelope-shadow flex flex-col overflow-hidden transition-all duration-500 bg-white/90 p-6">
+      <div class="text-center mb-4">
+        <h3 class="text-lg font-light text-macaron-text/80 mb-2">正在生成AI总结报告</h3>
+        <p class="text-sm text-macaron-text/60">请稍候，这可能需要一些时间...</p>
+      </div>
+      <div class="w-full bg-gray-200 rounded-full h-3 mb-4 overflow-hidden">
+        <div id="progress-bar" class="h-full bg-gradient-to-r from-accent-blue/60 to-accent-pink/60 rounded-full transition-all duration-300" style="width: 0%"></div>
+      </div>
+      <div class="text-center">
+        <p id="progress-text" class="text-xs text-macaron-text/60">0%</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 教师端 - 心理课主题建议详情 -->
+  <div id="topic-detail-modal" class="hidden fixed inset-0 bg-macaron-white/90 backdrop-blur-sm flex items-center justify-center z-50 transition-all duration-700">
+    <div class="w-[90%] max-w-4xl h-[80%] max-h-[600px] rounded-3xl envelope-shadow flex flex-col overflow-hidden transition-all duration-500 bg-white/80">
+      <div class="px-6 py-4 flex justify-between items-center bg-macaron-pink/30">
+        <h3 class="text-xl font-light text-accent-pink/80">本周心理课主题建议 - 详细报告</h3>
+        <button id="close-topic-detail" class="w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 hover:bg-white/50">
+          <i class="fa fa-times"></i>
+        </button>
+      </div>
+      <div class="flex-1 px-6 py-4 overflow-auto">
+        <div id="topic-detail-content" class="prose max-w-none">
+          <p class="text-macaron-text/70">正在加载...</p>
         </div>
       </div>
     </div>
@@ -1717,6 +1770,211 @@
         document.getElementById('dashboard-page').classList.add('hidden');
       }, 500);
     });
+
+    // 显示/隐藏进度条弹窗
+    function showProgressModal() {
+      const modal = document.getElementById('progress-modal');
+      const progressBar = document.getElementById('progress-bar');
+      const progressText = document.getElementById('progress-text');
+      if (!modal || !progressBar || !progressText) return;
+      
+      // 重置进度
+      progressBar.style.width = '0%';
+      progressText.textContent = '0%';
+      
+      // 显示弹窗
+      modal.classList.remove('hidden');
+      setTimeout(() => {
+        modal.classList.add('opacity-100');
+      }, 100);
+      
+      // 模拟进度：前15秒随机前进到60%-70%
+      let currentProgress = 0;
+      const targetProgress = 60 + Math.random() * 10; // 60-70%
+      const duration = 15000; // 15秒
+      const startTime = Date.now();
+      
+      const progressInterval = setInterval(() => {
+        const elapsed = Date.now() - startTime;
+        if (elapsed >= duration) {
+          currentProgress = targetProgress;
+          clearInterval(progressInterval);
+        } else {
+          currentProgress = (elapsed / duration) * targetProgress;
+        }
+        
+        progressBar.style.width = currentProgress + '%';
+        progressText.textContent = Math.round(currentProgress) + '%';
+      }, 100);
+      
+      return { progressInterval, targetProgress };
+    }
+    
+    function hideProgressModal() {
+      const modal = document.getElementById('progress-modal');
+      if (!modal) return;
+      
+      modal.classList.remove('opacity-100');
+      setTimeout(() => {
+        modal.classList.add('hidden');
+      }, 300);
+    }
+    
+    function updateProgressTo100() {
+      const progressBar = document.getElementById('progress-bar');
+      const progressText = document.getElementById('progress-text');
+      if (!progressBar || !progressText) return;
+      
+      progressBar.style.width = '100%';
+      progressText.textContent = '100%';
+    }
+
+    // 心理课主题建议 - 刷新按钮
+    document.getElementById('refresh-topic-suggestions')?.addEventListener('click', async () => {
+      let progressData = null;
+      try {
+        // 显示进度条弹窗
+        progressData = showProgressModal();
+        
+        // 调用API生成总结报告
+        const response = await apiRequest('/dashboard/weekly-summary', {
+          method: 'POST'
+        });
+        
+        // 更新进度到100%
+        if (progressData && progressData.progressInterval) {
+          clearInterval(progressData.progressInterval);
+        }
+        updateProgressTo100();
+        
+        // 等待一小段时间让用户看到100%
+        await new Promise(resolve => setTimeout(resolve, 500));
+        
+        // 隐藏进度条弹窗
+        hideProgressModal();
+        
+        // 更新建议列表
+        updateTopicSuggestions(response.suggestions);
+        
+        // 显示详情窗口
+        showTopicDetail(response.summary, response.suggestions);
+        
+        showFeedback('总结报告生成成功！', 'success');
+      } catch (error) {
+        console.error('生成总结报告失败:', error);
+        if (progressData && progressData.progressInterval) {
+          clearInterval(progressData.progressInterval);
+        }
+        hideProgressModal();
+        showFeedback('生成总结报告失败: ' + (error.message || '未知错误'), 'error');
+      }
+    });
+
+    // 心理课主题建议 - 详情按钮
+    document.getElementById('view-topic-detail')?.addEventListener('click', async () => {
+      try {
+        // 尝试获取已保存的总结报告
+        const response = await apiRequest('/dashboard/weekly-summary', {
+          method: 'GET'
+        });
+        
+        showTopicDetail(response.summary, response.suggestions);
+      } catch (error) {
+        if (error.status === 404) {
+          showFeedback('暂无总结报告，请先点击刷新按钮生成', 'warning');
+        } else {
+          console.error('获取总结报告失败:', error);
+          showFeedback('获取总结报告失败: ' + (error.message || '未知错误'), 'error');
+        }
+      }
+    });
+
+    // 关闭详情窗口
+    document.getElementById('close-topic-detail')?.addEventListener('click', () => {
+      document.getElementById('topic-detail-modal').classList.add('opacity-0');
+      setTimeout(() => {
+        document.getElementById('topic-detail-modal').classList.add('hidden');
+      }, 500);
+    });
+
+    // 更新心理课主题建议列表
+    function updateTopicSuggestions(suggestions) {
+      const container = document.getElementById('topic-suggestions-list');
+      if (!container || !suggestions || suggestions.length === 0) return;
+      
+      const colors = ['blue', 'yellow', 'pink', 'green', 'purple', 'orange'];
+      container.innerHTML = suggestions.map((topic, index) => {
+        const color = colors[index] || 'blue';
+        return `
+          <div class="flex items-center gap-3 p-3 rounded-xl bg-macaron-${color}/20">
+            <span class="w-8 h-8 rounded-full bg-accent-${color}/30 flex items-center justify-center text-accent-${color}/80">${index + 1}</span>
+            <span class="text-sm text-macaron-text/80">${topic}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 显示详情窗口
+    function showTopicDetail(summary, suggestions) {
+      const modal = document.getElementById('topic-detail-modal');
+      const content = document.getElementById('topic-detail-content');
+      
+      if (!modal || !content) return;
+      
+      // 使用marked渲染markdown
+      let summaryHtml = '';
+      if (summary) {
+        try {
+          summaryHtml = marked.parse(summary);
+        } catch (e) {
+          console.error('Markdown渲染失败:', e);
+          summaryHtml = `<div class="text-macaron-text/70 leading-relaxed whitespace-pre-wrap">${summary}</div>`;
+        }
+      } else {
+        summaryHtml = '<p class="text-macaron-text/70">暂无总结内容</p>';
+      }
+      
+      // 构建详情内容
+      let detailHtml = `
+        <div class="space-y-4">
+          <div class="prose max-w-none">
+            <h3 class="text-lg font-medium text-macaron-text/80 mb-3">本周学生心理问题总结</h3>
+            <div class="text-macaron-text/70 leading-relaxed">${summaryHtml}</div>
+          </div>
+          <div class="mt-6 pt-6 border-t border-gray-200">
+            <h3 class="text-lg font-medium text-macaron-text/80 mb-3">心理课主题建议</h3>
+            <div class="space-y-3">
+      `;
+      
+      const colors = ['blue', 'yellow', 'pink', 'green', 'purple', 'orange'];
+      if (suggestions && suggestions.length > 0) {
+        suggestions.forEach((topic, index) => {
+          const color = colors[index] || 'blue';
+          detailHtml += `
+            <div class="flex items-center gap-3 p-3 rounded-xl bg-macaron-${color}/20">
+              <span class="w-8 h-8 rounded-full bg-accent-${color}/30 flex items-center justify-center text-accent-${color}/80">${index + 1}</span>
+              <span class="text-sm text-macaron-text/80">${topic}</span>
+            </div>
+          `;
+        });
+      } else {
+        detailHtml += '<p class="text-macaron-text/60 text-sm">暂无建议</p>';
+      }
+      
+      detailHtml += `
+            </div>
+          </div>
+        </div>
+      `;
+      
+      content.innerHTML = detailHtml;
+      
+      // 显示窗口
+      modal.classList.remove('hidden');
+      setTimeout(() => {
+        modal.classList.add('opacity-100');
+      }, 100);
+    }
 
     // 教师端 - 预约管理周历按钮
     document.getElementById('teacher-appointment-btn')?.addEventListener('click', () => {
