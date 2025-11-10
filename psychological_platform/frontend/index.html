@@ -177,13 +177,18 @@
 
     <!-- 学生端底部窗口 -->
     <div class="absolute bottom-8 left-1/2 transform -translate-x-1/2 w-[90%] max-w-4xl h-24 rounded-full bg-white/70 monument-valley-shadow flex items-center justify-around px-4">
-      <button id="student-appointment-btn" class="w-16 h-16 rounded-full bg-macaron-blue/20 flex flex-col items-center justify-center transition-all duration-500 hover:scale-110 hover:bg-macaron-blue/30">
+      <button id="student-appointment-btn" class="w-16 h-16 rounded-full bg-macaron-blue/20 flex flex-col items-center justify-center transition-all duration-500 hover:scale-110 hover:bg-macaron-blue/30 relative">
         <i class="fa fa-calendar text-accent-blue/70 mb-1"></i>
         <span class="text-xs text-accent-blue/80">预约管理</span>
       </button>
-      <button id="student-reply-btn" class="w-16 h-16 rounded-full bg-macaron-yellow/20 flex flex-col items-center justify-center transition-all duration-500 hover:scale-110 hover:bg-macaron-yellow/30">
+      <button id="student-reply-btn" class="w-16 h-16 rounded-full bg-macaron-yellow/20 flex flex-col items-center justify-center transition-all duration-500 hover:scale-110 hover:bg-macaron-yellow/30 relative">
         <i class="fa fa-comment text-accent-yellow/70 mb-1"></i>
         <span class="text-xs text-accent-yellow/80">回复管理</span>
+      </button>
+      <button id="student-notification-btn" class="w-16 h-16 rounded-full bg-macaron-pink/20 flex flex-col items-center justify-center transition-all duration-500 hover:scale-110 hover:bg-macaron-pink/30 relative">
+        <i class="fa fa-bell text-accent-pink/70 mb-1"></i>
+        <span class="text-xs text-accent-pink/80">新消息</span>
+        <span id="student-notification-badge" class="hidden absolute -top-1 -right-1 w-5 h-5 rounded-full bg-red-500 text-white text-xs flex items-center justify-center font-bold">0</span>
       </button>
     </div>
   </div>
@@ -320,6 +325,38 @@
     </div>
   </div>
 
+  <!-- 学生端 - 新消息窗口 -->
+  <div id="student-notification-page" class="hidden fixed inset-0 bg-macaron-white/90 backdrop-blur-sm flex items-center justify-center z-50 transition-all duration-700">
+    <div class="w-[90%] max-w-4xl h-[80%] max-h-[600px] rounded-3xl envelope-shadow flex flex-col overflow-hidden transition-all duration-500 bg-white/80">
+      <div class="px-6 py-4 flex justify-between items-center bg-macaron-pink/30">
+        <h3 class="text-xl font-light text-accent-pink/80">新消息</h3>
+        <button id="close-student-notification" class="w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 hover:bg-white/50">
+          <i class="fa fa-times"></i>
+        </button>
+      </div>
+      <div class="flex-1 px-6 py-4 overflow-auto" id="student-notification-list">
+        <!-- 消息列表将动态加载 -->
+        <p class="text-center text-macaron-text/50 text-sm py-8">暂无新消息</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 教师端 - 新消息窗口 -->
+  <div id="teacher-notification-page" class="hidden fixed inset-0 bg-macaron-white/90 backdrop-blur-sm flex items-center justify-center z-50 transition-all duration-700">
+    <div class="w-[90%] max-w-4xl h-[80%] max-h-[600px] rounded-3xl envelope-shadow flex flex-col overflow-hidden transition-all duration-500 bg-white/80">
+      <div class="px-6 py-4 flex justify-between items-center bg-macaron-green/30">
+        <h3 class="text-xl font-light text-accent-green/80">新消息</h3>
+        <button id="close-teacher-notification" class="w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 hover:bg-white/50">
+          <i class="fa fa-times"></i>
+        </button>
+      </div>
+      <div class="flex-1 px-6 py-4 overflow-auto" id="teacher-notification-list">
+        <!-- 消息列表将动态加载 -->
+        <p class="text-center text-macaron-text/50 text-sm py-8">暂无新消息</p>
+      </div>
+    </div>
+  </div>
+
   <!-- 学生端 - 回复详情弹窗 -->
   <div id="student-reply-detail" class="hidden fixed inset-0 bg-macaron-white/90 backdrop-blur-sm flex items-center justify-center z-[60] transition-all duration-700">
     <div class="w-[90%] max-w-2xl h-[70%] max-h-[500px] rounded-3xl envelope-shadow flex flex-col overflow-hidden transition-all duration-500 bg-white/80">
@@ -395,21 +432,22 @@
 
     <!-- 仪表盘 -->
     <div class="absolute bottom-8 left-1/2 transform -translate-x-1/2 w-[90%] max-w-4xl h-24 rounded-full bg-white/70 monument-valley-shadow flex items-center justify-around px-4">
-      <button id="dashboard-btn" class="w-16 h-16 rounded-full bg-macaron-pink/20 flex flex-col items-center justify-center transition-all duration-500 hover:scale-110 hover:bg-macaron-pink/30">
+      <button id="dashboard-btn" class="w-16 h-16 rounded-full bg-macaron-pink/20 flex flex-col items-center justify-center transition-all duration-500 hover:scale-110 hover:bg-macaron-pink/30 relative">
         <i class="fa fa-bar-chart text-accent-pink/70 mb-1"></i>
         <span class="text-xs text-accent-pink/80">数据看板</span>
       </button>
-      <button id="teacher-appointment-btn" class="w-16 h-16 rounded-full bg-macaron-blue/20 flex flex-col items-center justify-center transition-all duration-500 hover:scale-110 hover:bg-macaron-blue/30">
+      <button id="teacher-appointment-btn" class="w-16 h-16 rounded-full bg-macaron-blue/20 flex flex-col items-center justify-center transition-all duration-500 hover:scale-110 hover:bg-macaron-blue/30 relative">
         <i class="fa fa-calendar text-accent-blue/70 mb-1"></i>
         <span class="text-xs text-accent-blue/80">预约管理</span>
       </button>
-      <button id="teacher-history-btn" class="w-16 h-16 rounded-full bg-macaron-yellow/20 flex flex-col items-center justify-center transition-all duration-500 hover:scale-110 hover:bg-macaron-yellow/30">
+      <button id="teacher-history-btn" class="w-16 h-16 rounded-full bg-macaron-yellow/20 flex flex-col items-center justify-center transition-all duration-500 hover:scale-110 hover:bg-macaron-yellow/30 relative">
         <i class="fa fa-history text-accent-yellow/70 mb-1"></i>
         <span class="text-xs text-accent-yellow/80">历史信息</span>
       </button>
-      <button class="w-16 h-16 rounded-full bg-macaron-green/20 flex flex-col items-center justify-center transition-all duration-500 hover:scale-110 hover:bg-macaron-green/30">
-        <i class="fa fa-cog text-accent-green/70 mb-1"></i>
-        <span class="text-xs text-accent-green/80">设置</span>
+      <button id="teacher-notification-btn" class="w-16 h-16 rounded-full bg-macaron-green/20 flex flex-col items-center justify-center transition-all duration-500 hover:scale-110 hover:bg-macaron-green/30 relative">
+        <i class="fa fa-bell text-accent-green/70 mb-1"></i>
+        <span class="text-xs text-accent-green/80">新消息</span>
+        <span id="teacher-notification-badge" class="hidden absolute -top-1 -right-1 w-5 h-5 rounded-full bg-red-500 text-white text-xs flex items-center justify-center font-bold">0</span>
       </button>
     </div>
   </div>
@@ -3425,6 +3463,363 @@
         console.error('加载详情失败:', error);
         showFeedback('加载详情失败: ' + error.message, 'warning');
       }
+    }
+
+    // ==================== 新消息提示功能 ====================
+    
+    // 已读消息存储键
+    const STUDENT_READ_NOTIFICATIONS_KEY = 'student_read_notifications';
+    const TEACHER_READ_NOTIFICATIONS_KEY = 'teacher_read_notifications';
+    
+    // 获取已读消息ID列表
+    function getReadNotificationIds(role) {
+      const key = role === 'student' ? STUDENT_READ_NOTIFICATIONS_KEY : TEACHER_READ_NOTIFICATIONS_KEY;
+      const stored = localStorage.getItem(key);
+      return stored ? JSON.parse(stored) : [];
+    }
+    
+    // 标记消息为已读
+    function markNotificationAsRead(role, notificationId) {
+      const key = role === 'student' ? STUDENT_READ_NOTIFICATIONS_KEY : TEACHER_READ_NOTIFICATIONS_KEY;
+      const readIds = getReadNotificationIds(role);
+      if (!readIds.includes(notificationId)) {
+        readIds.push(notificationId);
+        localStorage.setItem(key, JSON.stringify(readIds));
+        updateNotificationBadge(role);
+      }
+    }
+    
+    // 更新红点数量
+    function updateNotificationBadge(role) {
+      const badgeId = role === 'student' ? 'student-notification-badge' : 'teacher-notification-badge';
+      const badge = document.getElementById(badgeId);
+      if (!badge) return;
+      
+      loadNotifications(role).then(notifications => {
+        const readIds = getReadNotificationIds(role);
+        const unreadCount = notifications.filter(n => !readIds.includes(n.id)).length;
+        
+        if (unreadCount > 0) {
+          badge.textContent = unreadCount > 99 ? '99+' : unreadCount;
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      }).catch(err => {
+        console.error('更新消息红点失败:', err);
+      });
+    }
+    
+    // 加载消息列表
+    async function loadNotifications(role) {
+      try {
+        const response = await apiRequest('/notifications');
+        return response.notifications || [];
+      } catch (error) {
+        console.error('加载消息列表失败:', error);
+        return [];
+      }
+    }
+    
+    // 渲染学生端消息列表
+    async function renderStudentNotifications() {
+      const container = document.getElementById('student-notification-list');
+      if (!container) return;
+      
+      try {
+        const notifications = await loadNotifications('student');
+        const readIds = getReadNotificationIds('student');
+        
+        if (notifications.length === 0) {
+          container.innerHTML = '<p class="text-center text-macaron-text/50 text-sm py-8">暂无新消息</p>';
+          return;
+        }
+        
+        container.innerHTML = notifications.map(notif => {
+          const isRead = readIds.includes(notif.id);
+          const time = new Date(notif.time).toLocaleString('zh-CN');
+          
+          let icon = 'fa-comment';
+          let bgColor = 'bg-macaron-yellow/20';
+          let textColor = 'text-accent-yellow/80';
+          
+          if (notif.type === 'appointment_confirmed') {
+            icon = 'fa-check-circle';
+            bgColor = 'bg-macaron-green/20';
+            textColor = 'text-accent-green/80';
+          } else if (notif.type === 'appointment_cancelled') {
+            icon = 'fa-times-circle';
+            bgColor = 'bg-macaron-red/20';
+            textColor = 'text-accent-red/80';
+          }
+          
+          return `
+            <div class="mb-3 p-4 rounded-xl ${bgColor} bubble-shadow cursor-pointer transition-all duration-300 hover:scale-[1.02] ${isRead ? 'opacity-60' : ''}" data-notification-id="${notif.id}" data-type="${notif.type}">
+              <div class="flex items-start gap-3">
+                <div class="w-10 h-10 rounded-full ${bgColor} flex items-center justify-center flex-shrink-0">
+                  <i class="fa ${icon} ${textColor}"></i>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center justify-between mb-1">
+                    <h4 class="text-sm font-medium text-macaron-text/80">${notif.title}</h4>
+                    ${!isRead ? '<span class="w-2 h-2 rounded-full bg-red-500"></span>' : ''}
+                  </div>
+                  <p class="text-xs text-macaron-text/60 mb-2">${notif.content}</p>
+                  <p class="text-xs text-macaron-text/40">${time}</p>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+        
+        // 绑定点击事件（使用闭包保存notifications）
+        const notificationsCopy = [...notifications];
+        container.querySelectorAll('[data-notification-id]').forEach(item => {
+          item.addEventListener('click', () => {
+            const notificationId = item.dataset.notificationId;
+            const type = item.dataset.type;
+            
+            // 标记为已读
+            markNotificationAsRead('student', notificationId);
+            
+            // 跳转到详情
+            if (type === 'teacher_reply') {
+              const notif = notificationsCopy.find(n => n.id === notificationId);
+              if (notif && notif.question_id) {
+                showStudentReplyDetail(notif.question_id);
+                document.getElementById('student-notification-page').classList.add('opacity-0');
+                setTimeout(() => {
+                  document.getElementById('student-notification-page').classList.add('hidden');
+                }, 300);
+              }
+            } else if (type === 'appointment_confirmed' || type === 'appointment_cancelled') {
+              const notif = notificationsCopy.find(n => n.id === notificationId);
+              if (notif && notif.appointment_id) {
+                // 打开预约管理并显示详情
+                document.getElementById('student-appointment-page').classList.remove('hidden');
+                setTimeout(() => {
+                  document.getElementById('student-appointment-page').classList.add('opacity-100');
+                  loadStudentAppointments().then(() => {
+                    // 触发预约详情显示
+                    const aptCard = document.querySelector(`[data-apt-id="${notif.appointment_id}"]`);
+                    if (aptCard) {
+                      aptCard.click();
+                    }
+                  });
+                }, 100);
+                document.getElementById('student-notification-page').classList.add('opacity-0');
+                setTimeout(() => {
+                  document.getElementById('student-notification-page').classList.add('hidden');
+                }, 300);
+              }
+            }
+            
+            // 更新列表显示
+            renderStudentNotifications();
+          });
+        });
+      } catch (error) {
+        console.error('渲染消息列表失败:', error);
+        container.innerHTML = '<p class="text-center text-macaron-text/50 text-sm py-8">加载失败，请刷新重试</p>';
+      }
+    }
+    
+    // 渲染教师端消息列表
+    async function renderTeacherNotifications() {
+      const container = document.getElementById('teacher-notification-list');
+      if (!container) return;
+      
+      try {
+        const notifications = await loadNotifications('teacher');
+        const readIds = getReadNotificationIds('teacher');
+        
+        if (notifications.length === 0) {
+          container.innerHTML = '<p class="text-center text-macaron-text/50 text-sm py-8">暂无新消息</p>';
+          return;
+        }
+        
+        container.innerHTML = notifications.map(notif => {
+          const isRead = readIds.includes(notif.id);
+          const time = new Date(notif.time).toLocaleString('zh-CN');
+          
+          let icon = 'fa-heart';
+          let bgColor = 'bg-macaron-pink/20';
+          let textColor = 'text-accent-pink/80';
+          
+          if (notif.type === 'appointment_pending') {
+            icon = 'fa-calendar';
+            bgColor = 'bg-macaron-blue/20';
+            textColor = 'text-accent-blue/80';
+          } else if (notif.type === 'question_pending') {
+            icon = 'fa-comment';
+            bgColor = 'bg-macaron-yellow/20';
+            textColor = 'text-accent-yellow/80';
+          }
+          
+          return `
+            <div class="mb-3 p-4 rounded-xl ${bgColor} bubble-shadow cursor-pointer transition-all duration-300 hover:scale-[1.02] ${isRead ? 'opacity-60' : ''}" data-notification-id="${notif.id}" data-type="${notif.type}">
+              <div class="flex items-start gap-3">
+                <div class="w-10 h-10 rounded-full ${bgColor} flex items-center justify-center flex-shrink-0">
+                  <i class="fa ${icon} ${textColor}"></i>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center justify-between mb-1">
+                    <h4 class="text-sm font-medium text-macaron-text/80">${notif.title}</h4>
+                    ${!isRead ? '<span class="w-2 h-2 rounded-full bg-red-500"></span>' : ''}
+                  </div>
+                  <p class="text-xs text-macaron-text/60 mb-2">${notif.content}</p>
+                  <p class="text-xs text-macaron-text/40">${time}</p>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+        
+        // 绑定点击事件（使用闭包保存notifications）
+        const notificationsCopy = [...notifications];
+        container.querySelectorAll('[data-notification-id]').forEach(item => {
+          item.addEventListener('click', () => {
+            const notificationId = item.dataset.notificationId;
+            const type = item.dataset.type;
+            
+            // 标记为已读
+            markNotificationAsRead('teacher', notificationId);
+            
+            // 跳转到详情
+            const notif = notificationsCopy.find(n => n.id === notificationId);
+            if (notif) {
+              if (type === 'student_self_resolved' && notif.question_id) {
+                // 打开历史信息并显示详情
+                document.getElementById('teacher-history-page').classList.remove('hidden');
+                setTimeout(() => {
+                  document.getElementById('teacher-history-page').classList.add('opacity-100');
+                  loadTeacherHistory().then(() => {
+                    const historyItem = document.querySelector(`[data-question-id="${notif.question_id}"]`);
+                    if (historyItem) {
+                      historyItem.click();
+                    }
+                  });
+                }, 100);
+              } else if (type === 'appointment_pending' && notif.appointment_id) {
+                // 打开预约管理并显示详情
+                document.getElementById('teacher-appointment-calendar').classList.remove('hidden');
+                setTimeout(() => {
+                  document.getElementById('teacher-appointment-calendar').classList.add('opacity-100');
+                  loadAppointmentCalendar().then(() => {
+                    const aptCard = document.querySelector(`[data-apt-id="${notif.appointment_id}"]`);
+                    if (aptCard) {
+                      aptCard.click();
+                    }
+                  });
+                }, 100);
+              } else if (type === 'question_pending' && notif.question_id) {
+                // 打开待回复泡泡并显示详情
+                const bubble = document.querySelector(`[data-type="pending"][data-id="${notif.question_id}"]`);
+                if (bubble) {
+                  bubble.click();
+                }
+              }
+              
+              document.getElementById('teacher-notification-page').classList.add('opacity-0');
+              setTimeout(() => {
+                document.getElementById('teacher-notification-page').classList.add('hidden');
+              }, 300);
+            }
+            
+            // 更新列表显示
+            renderTeacherNotifications();
+          });
+        });
+      } catch (error) {
+        console.error('渲染消息列表失败:', error);
+        container.innerHTML = '<p class="text-center text-macaron-text/50 text-sm py-8">加载失败，请刷新重试</p>';
+      }
+    }
+    
+    // 学生端 - 新消息按钮
+    document.getElementById('student-notification-btn')?.addEventListener('click', () => {
+      document.getElementById('student-notification-page').classList.remove('hidden');
+      setTimeout(() => {
+        document.getElementById('student-notification-page').classList.add('opacity-100');
+        renderStudentNotifications();
+      }, 100);
+    });
+    
+    // 关闭学生端新消息窗口
+    document.getElementById('close-student-notification')?.addEventListener('click', () => {
+      document.getElementById('student-notification-page').classList.add('opacity-0');
+      setTimeout(() => {
+        document.getElementById('student-notification-page').classList.add('hidden');
+      }, 500);
+    });
+    
+    // 教师端 - 新消息按钮
+    document.getElementById('teacher-notification-btn')?.addEventListener('click', () => {
+      document.getElementById('teacher-notification-page').classList.remove('hidden');
+      setTimeout(() => {
+        document.getElementById('teacher-notification-page').classList.add('opacity-100');
+        renderTeacherNotifications();
+      }, 100);
+    });
+    
+    // 关闭教师端新消息窗口
+    document.getElementById('close-teacher-notification')?.addEventListener('click', () => {
+      document.getElementById('teacher-notification-page').classList.add('opacity-0');
+      setTimeout(() => {
+        document.getElementById('teacher-notification-page').classList.add('hidden');
+      }, 500);
+    });
+    
+    // 初始化时更新红点
+    if (currentToken) {
+      const claims = JSON.parse(atob(currentToken.split('.')[1]));
+      const role = claims.role;
+      updateNotificationBadge(role);
+      
+      // 每30秒更新一次红点
+      setInterval(() => {
+        updateNotificationBadge(role);
+      }, 30000);
+    }
+    
+    // WebSocket实时更新
+    if (socket) {
+      socket.on('new_reply', (data) => {
+        if (currentToken) {
+          const claims = JSON.parse(atob(currentToken.split('.')[1]));
+          if (claims.role === 'student') {
+            updateNotificationBadge('student');
+            // 如果消息窗口已打开，刷新列表
+            if (!document.getElementById('student-notification-page').classList.contains('hidden')) {
+              renderStudentNotifications();
+            }
+          }
+        }
+      });
+      
+      socket.on('new_appointment', (data) => {
+        if (currentToken) {
+          const claims = JSON.parse(atob(currentToken.split('.')[1]));
+          if (claims.role === 'teacher') {
+            updateNotificationBadge('teacher');
+            if (!document.getElementById('teacher-notification-page').classList.contains('hidden')) {
+              renderTeacherNotifications();
+            }
+          }
+        }
+      });
+      
+      socket.on('new_question', (data) => {
+        if (currentToken) {
+          const claims = JSON.parse(atob(currentToken.split('.')[1]));
+          if (claims.role === 'teacher') {
+            updateNotificationBadge('teacher');
+            if (!document.getElementById('teacher-notification-page').classList.contains('hidden')) {
+              renderTeacherNotifications();
+            }
+          }
+        }
+      });
     }
   </script>
 </body>

@@ -873,6 +873,131 @@ def get_weekly_summary():
         'suggestions': result['suggestions']
     }), 200
 
+@app.route('/api/notifications', methods=['GET'])
+@jwt_required()
+def get_notifications():
+    """获取用户消息列表"""
+    current_user_id = int(get_jwt_identity())
+    claims = get_jwt()
+    role = claims.get('role')
+    
+    notifications = []
+    
+    if role == 'student':
+        # 学生端消息：1. 收到老师的文字回复 2. 老师同意/取消了预约
+        from datetime import datetime, timedelta
+        
+        # 1. 获取有教师回复的问题（最近30天）
+        thirty_days_ago = datetime.utcnow() - timedelta(days=30)
+        questions_with_replies = Question.query.filter(
+            Question.student_id == current_user_id,
+            Question.created_at >= thirty_days_ago
+        ).join(Reply).distinct().all()
+        
+        for question in questions_with_replies:
+            latest_reply = Reply.query.filter_by(question_id=question.id).order_by(Reply.created_at.desc()).first()
+            if latest_reply:
+                decrypted_content = encryption.encryption_service.decrypt(latest_reply.content_encrypted)
+                notifications.append({
+                    'id': f'reply_{question.id}_{latest_reply.id}',
+                    'type': 'teacher_reply',
+                    'title': '收到教师回复',
+                    'content': f'教师已回复你关于"{question.category_name or "心理困扰"}"的问题，点击查看详情',
+                    'time': latest_reply.created_at.isoformat(),
+                    'question_id': question.id,
+                    'reply_id': latest_reply.id
+                })
+        
+        # 2. 获取预约状态变更（最近30天）
+        appointments = Appointment.query.filter(
+            Appointment.student_id == current_user_id,
+            Appointment.created_at >= thirty_days_ago
+        ).order_by(Appointment.created_at.desc()).all()
+        
+        for apt in appointments:
+            if apt.status == 'confirmed':
+                notifications.append({
+                    'id': f'appointment_confirmed_{apt.id}',
+                    'type': 'appointment_confirmed',
+                    'title': '预约已确认',
+                    'content': f'你的预约 "{apt.appointment_time}" 已被教师确认，请按时前往',
+                    'time': apt.updated_at.isoformat() if apt.updated_at else apt.created_at.isoformat(),
+                    'appointment_id': apt.id
+                })
+            elif apt.status == 'cancelled':
+                notifications.append({
+                    'id': f'appointment_cancelled_{apt.id}',
+                    'type': 'appointment_cancelled',
+                    'title': '预约已取消',
+                    'content': f'你的预约 "{apt.appointment_time}" 已被取消，如有需要可重新预约',
+                    'time': apt.updated_at.isoformat() if apt.updated_at else apt.created_at.isoformat(),
+                    'appointment_id': apt.id
+                })
+    
+    elif role == 'teacher':
+        # 教师端消息：1. 学生通过AI自行疗愈 2. 学生发起了线下预约 3. 学生提交了线上信息
+        from datetime import datetime, timedelta
+        
+        # 1. 学生通过AI自行疗愈（self_resolved）
+        thirty_days_ago = datetime.utcnow() - timedelta(days=30)
+        self_resolved_questions = Question.query.filter(
+            Question.self_resolved == True,
+            Question.created_at >= thirty_days_ago
+        ).order_by(Question.updated_at.desc()).all()
+        
+        for question in self_resolved_questions:
+            notifications.append({
+                'id': f'self_resolved_{question.id}',
+                'type': 'student_self_resolved',
+                'title': '学生自行疗愈',
+                'content': f'有学生通过AI预回答自行解决了关于"{question.category_name or "心理困扰"}"的问题，为你点赞！',
+                'time': question.updated_at.isoformat() if question.updated_at else question.created_at.isoformat(),
+                'question_id': question.id
+            })
+        
+        # 2. 学生发起了线下预约（pending状态）
+        pending_appointments = Appointment.query.filter(
+            Appointment.status == 'pending',
+            Appointment.created_at >= thirty_days_ago
+        ).order_by(Appointment.created_at.desc()).all()
+        
+        for apt in pending_appointments:
+            notifications.append({
+                'id': f'appointment_pending_{apt.id}',
+                'type': 'appointment_pending',
+                'title': '新预约待确认',
+                'content': f'学生 "{apt.real_name or "匿名"}" 发起了线下预约，时间：{apt.appointment_time}，请及时确认',
+                'time': apt.created_at.isoformat(),
+                'appointment_id': apt.id
+            })
+        
+        # 3. 学生提交了线上信息，等待回复（forwarded_to_teacher且无回复）
+        from sqlalchemy import and_
+        pending_questions = Question.query.filter(
+            and_(
+                Question.forwarded_to_teacher == True,
+                Question.created_at >= thirty_days_ago,
+                ~Question.id.in_(db.session.query(Reply.question_id).distinct())
+            )
+        ).order_by(Question.created_at.desc()).all()
+        
+        for question in pending_questions:
+            notifications.append({
+                'id': f'question_pending_{question.id}',
+                'type': 'question_pending',
+                'title': '新问题待回复',
+                'content': f'学生提交了关于"{question.category_name or "心理困扰"}"的问题，已转发给你，等待你的回复',
+                'time': question.created_at.isoformat(),
+                'question_id': question.id
+            })
+    
+    # 按时间倒序排序
+    notifications.sort(key=lambda x: x['time'], reverse=True)
+    
+    return jsonify({
+        'notifications': notifications
+    }), 200
+
 # ==================== 初始化数据库 ====================
 
 def init_database():
