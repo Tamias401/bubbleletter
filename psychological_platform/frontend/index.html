@@ -345,7 +345,7 @@
   </div>
 
   <!-- 学生端 - 反馈提示 -->
-  <div id="feedback-toast" class="hidden fixed bottom-8 left-1/2 transform -translate-x-1/2 bg-white/90 rounded-full px-6 py-3 bubble-shadow flex items-center gap-3 z-[70] animate-bounce-soft">
+  <div id="feedback-toast" class="hidden fixed top-8 right-8 bg-white/90 rounded-full px-6 py-3 bubble-shadow flex items-center gap-3 z-[70] animate-bounce-soft">
     <i id="feedback-icon" class="fa fa-check-circle"></i>
     <span id="feedback-text"></span>
     <button id="close-feedback-toast" class="ml-2 w-5 h-5 rounded-full flex items-center justify-center hover:bg-gray-200 text-macaron-text/60 hidden">
@@ -698,28 +698,71 @@
         
         socket.on('new_question', (data) => {
           console.log('收到新问题:', data);
-          // 如果是教师端，刷新数据
+          // 不再自动弹窗，只在学生点击"感觉好多了"时弹窗
+          // 如果是教师端，只刷新数据
           if (document.getElementById('teacher-page') && !document.getElementById('teacher-page').classList.contains('hidden')) {
             loadTeacherData();
-            showFeedback('收到新的学生问题！', 'success');
           }
         });
         
         socket.on('forwarded_question', (data) => {
           console.log('收到转发的问题:', data);
-          // 如果是教师端，刷新数据
+          // 如果是教师端，刷新数据并显示弹窗
           if (document.getElementById('teacher-page') && !document.getElementById('teacher-page').classList.contains('hidden')) {
             loadTeacherData();
-            showFeedback('收到学生转发的问题！', 'success');
+            const questionId = data.question_id;
+            showFeedback('收到学生转发的问题，', 'success', false, '点击查看详情', () => {
+              // 打开问题详情
+              const bubble = document.querySelector(`[data-type="pending"][data-id="${questionId}"]`);
+              if (bubble) {
+                bubble.click();
+              }
+            });
           }
         });
         
         socket.on('new_appointment', (data) => {
           console.log('收到新预约:', data);
-          // 如果是教师端，刷新数据
+          // 如果是教师端，刷新数据并显示弹窗
           if (document.getElementById('teacher-page') && !document.getElementById('teacher-page').classList.contains('hidden')) {
             loadTeacherData();
-            showFeedback('收到新的预约！', 'success');
+            const appointmentId = data.appointment_id;
+            showFeedback('收到新的预约，', 'success', false, '点击查看详情', async () => {
+              // 打开预约详情
+              try {
+                const apt = await apiRequest(`/appointments/${appointmentId}`);
+                await showAppointmentDetail(apt);
+                document.getElementById('bubble-detail').classList.remove('hidden');
+                setTimeout(() => {
+                  document.getElementById('bubble-detail').classList.add('opacity-100');
+                }, 100);
+              } catch (error) {
+                console.error('加载预约详情失败:', error);
+                showFeedback('加载预约详情失败', 'warning');
+              }
+            });
+          }
+        });
+        
+        socket.on('student_self_resolved', (data) => {
+          console.log('收到学生自助解决:', data);
+          // 如果是教师端，刷新数据并显示弹窗
+          if (document.getElementById('teacher-page') && !document.getElementById('teacher-page').classList.contains('hidden')) {
+            loadTeacherData();
+            const questionId = data.question_id;
+            showFeedback('学生通过AI自行解决了问题，', 'success', false, '点击查看详情', () => {
+              // 打开历史信息并显示详情
+              document.getElementById('teacher-history-page').classList.remove('hidden');
+              setTimeout(() => {
+                document.getElementById('teacher-history-page').classList.add('opacity-100');
+                loadTeacherHistory().then(() => {
+                  const historyItem = document.querySelector(`[data-question-id="${questionId}"]`);
+                  if (historyItem) {
+                    historyItem.click();
+                  }
+                });
+              }, 100);
+            });
           }
         });
         
@@ -729,13 +772,10 @@
           if (currentToken) {
             const claims = JSON.parse(atob(currentToken.split('.')[1]));
             if (claims.role === 'student') {
+              const questionId = data.question_id;
               showFeedback('收到教师的回复，', 'success', false, '点击查看详情', () => {
-                // 打开回复管理页面
-                document.getElementById('student-reply-page').classList.remove('hidden');
-                setTimeout(() => {
-                  document.getElementById('student-reply-page').classList.add('opacity-100');
-                  loadStudentReplies();
-                }, 100);
+                // 打开最新回复的详情页面
+                showStudentReplyDetail(questionId);
               });
             }
           }
@@ -1533,6 +1573,12 @@
           await apiRequest(`/questions/${currentQuestionId}/self_resolve`, {
             method: 'POST'
           });
+          // 发送WebSocket事件通知教师
+          if (socket && socket.connected) {
+            socket.emit('student_self_resolved', {
+              question_id: currentQuestionId
+            });
+          }
         } catch (resolveError) {
           console.error('标记自助解决失败:', resolveError);
         }
@@ -3585,9 +3631,39 @@
           
           if (lastStatus && lastStatus !== apt.status) {
             if (apt.status === 'confirmed') {
-              showFeedback(`你的预约 "${apt.appointment_time}" 已被教师确认，请按时前往`, 'success');
+              showFeedback('你的预约已被教师确认，', 'success', false, '点击查看详情', async () => {
+                // 打开预约详情
+                await showAppointmentDetail(apt);
+                document.getElementById('student-appointment-page').classList.remove('hidden');
+                setTimeout(() => {
+                  document.getElementById('student-appointment-page').classList.add('opacity-100');
+                  // 显示详情弹窗
+                  const detailModal = document.getElementById('bubble-detail');
+                  if (detailModal) {
+                    detailModal.classList.remove('hidden');
+                    setTimeout(() => {
+                      detailModal.classList.add('opacity-100');
+                    }, 100);
+                  }
+                }, 100);
+              });
             } else if (apt.status === 'cancelled') {
-              showFeedback(`你的预约 "${apt.appointment_time}" 已被取消，如有需要可重新预约`, 'warning');
+              showFeedback('你的预约已被取消，', 'warning', false, '点击查看详情', async () => {
+                // 打开预约详情
+                await showAppointmentDetail(apt);
+                document.getElementById('student-appointment-page').classList.remove('hidden');
+                setTimeout(() => {
+                  document.getElementById('student-appointment-page').classList.add('opacity-100');
+                  // 显示详情弹窗
+                  const detailModal = document.getElementById('bubble-detail');
+                  if (detailModal) {
+                    detailModal.classList.remove('hidden');
+                    setTimeout(() => {
+                      detailModal.classList.add('opacity-100');
+                    }, 100);
+                  }
+                }, 100);
+              });
             }
           }
         });

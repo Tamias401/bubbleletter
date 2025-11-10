@@ -554,6 +554,16 @@ def handle_join_room(data):
         join_room(room)
         emit('joined', {'room': room})
 
+@socketio.on('student_self_resolved')
+def handle_student_self_resolved(data):
+    """处理学生自助解决事件"""
+    question_id = data.get('question_id')
+    if question_id:
+        # 通知所有教师
+        socketio.emit('student_self_resolved', {
+            'question_id': question_id
+        }, room='teachers')
+
 # ==================== 问题转发相关 ====================
 
 @app.route('/api/questions/<int:question_id>/forward', methods=['POST'])
