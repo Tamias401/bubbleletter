@@ -572,7 +572,7 @@
           <!-- 右栏：学生自行解决 -->
           <div class="flex flex-col h-full">
             <div class="flex items-center justify-between mb-3">
-              <h4 class="text-md font-light text-macaron-text/80">学生自行解决</h4>
+              <h4 class="text-md font-light text-macaron-text/80">学生自助解决</h4>
               <span class="text-xs text-macaron-text/50">学生已通过AI预回答解决</span>
             </div>
             <div id="teacher-history-resolved" class="flex-1 overflow-auto space-y-3 pr-1">
@@ -711,17 +711,78 @@
           if (document.getElementById('teacher-page') && !document.getElementById('teacher-page').classList.contains('hidden')) {
             loadTeacherData();
             const questionId = data.id || data.question_id;
-            showFeedback('收到学生转发的问题，', 'success', false, '点击查看详情', () => {
+            showFeedback('收到学生转发的问题，', 'success', false, '点击查看详情', async () => {
               // 打开问题详情
               const bubble = document.querySelector(`[data-type="pending"][data-id="${questionId}"]`);
               if (bubble) {
                 bubble.click();
+                // 等待详情打开后，刷新数据（这样如果用户关闭详情，泡泡会消失）
+                setTimeout(() => {
+                  loadTeacherData();
+                }, 500);
               } else {
                 // 如果找不到bubble，直接打开详情
-                setTimeout(() => {
+                setTimeout(async () => {
                   const bubble2 = document.querySelector(`[data-type="pending"][data-id="${questionId}"]`);
                   if (bubble2) {
                     bubble2.click();
+                    setTimeout(() => {
+                      loadTeacherData();
+                    }, 500);
+                  } else {
+                    // 如果还是找不到，直接通过API打开详情
+                    try {
+                      const question = await apiRequest(`/questions/${questionId}`);
+                      // 手动触发详情显示逻辑
+                      const detailHeader = document.getElementById('detail-header');
+                      const detailContainer = document.getElementById('detail-container');
+                      const detailActions = document.getElementById('detail-actions');
+                      const detailHeaderTitle = detailHeader.querySelector('h3');
+                      const detailContent = document.getElementById('detail-content');
+                      
+                      currentDetailType = 'pending';
+                      currentDetailId = questionId;
+                      
+                      const emotion = question.category_name || '问题';
+                      detailHeaderTitle.textContent = `待回复：${emotion}`;
+                      detailHeaderTitle.style.color = '#0092C7';
+                      
+                      const aiReplyContent = question.ai_reply || '暂无AI预回答';
+                      detailContent.innerHTML = `
+                        <div class="space-y-4">
+                          <div class="p-3 rounded-xl bg-white/60">
+                            <label class="block text-sm font-medium text-macaron-text/80 mb-2">学生倾诉内容：</label>
+                            <textarea readonly class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-sm text-macaron-text/70 resize-none" rows="4">${question.content || '无内容'}</textarea>
+                          </div>
+                          <div class="p-3 rounded-xl bg-white/60">
+                            <label class="block text-sm font-medium text-macaron-text/80 mb-2">AI预回答（参考）：</label>
+                            <textarea readonly class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-sm text-macaron-text/70 resize-none" rows="6">${aiReplyContent}</textarea>
+                          </div>
+                          <div class="p-3 rounded-xl bg-white/60">
+                            <label class="block text-sm font-medium text-macaron-text/80 mb-2">你的回复：</label>
+                            <textarea id="reply-textarea-${questionId}" class="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all duration-300 focus:border-accent-blue/50 focus:shadow-sm" rows="4" placeholder="输入回复内容..."></textarea>
+                          </div>
+                        </div>
+                      `;
+                      
+                      detailActions.innerHTML = `
+                        <button class="send-reply px-6 py-2 rounded-full bg-accent-blue/30 transition-all duration-300 hover:scale-105" style="color: #0092C7;" data-id="${questionId}">发送回复</button>
+                      `;
+                      
+                      document.querySelector('.send-reply')?.addEventListener('click', () => sendReply(questionId));
+                      
+                      document.getElementById('bubble-detail').classList.remove('hidden');
+                      setTimeout(() => {
+                        document.getElementById('bubble-detail').classList.add('opacity-100');
+                      }, 100);
+                      
+                      setTimeout(() => {
+                        loadTeacherData();
+                      }, 500);
+                    } catch (error) {
+                      console.error('加载问题详情失败:', error);
+                      showFeedback('加载问题详情失败', 'warning');
+                    }
                   }
                 }, 1000);
               }
@@ -743,6 +804,10 @@
                 document.getElementById('bubble-detail').classList.remove('hidden');
                 setTimeout(() => {
                   document.getElementById('bubble-detail').classList.add('opacity-100');
+                  // 刷新数据，这样如果用户关闭详情，泡泡会消失
+                  setTimeout(() => {
+                    loadTeacherData();
+                  }, 500);
                 }, 100);
               } catch (error) {
                 console.error('加载预约详情失败:', error);
@@ -759,17 +824,35 @@
             loadTeacherData();
             const questionId = data.question_id;
             showFeedback('学生通过AI自行解决了问题，', 'success', false, '点击查看详情', () => {
-              // 打开历史信息并显示详情
-              document.getElementById('teacher-history-page').classList.remove('hidden');
-              setTimeout(() => {
-                document.getElementById('teacher-history-page').classList.add('opacity-100');
-                loadTeacherHistory().then(() => {
-                  const historyItem = document.querySelector(`[data-question-id="${questionId}"]`);
-                  if (historyItem) {
-                    historyItem.click();
+              // 打开已闭环详情
+              const bubble = document.querySelector(`[data-type="closed"][data-id="${questionId}"]`);
+              if (bubble) {
+                bubble.click();
+                // 刷新数据
+                setTimeout(() => {
+                  loadTeacherData();
+                }, 500);
+              } else {
+                // 如果找不到bubble，延迟重试
+                setTimeout(() => {
+                  const bubble2 = document.querySelector(`[data-type="closed"][data-id="${questionId}"]`);
+                  if (bubble2) {
+                    bubble2.click();
+                    setTimeout(() => {
+                      loadTeacherData();
+                    }, 500);
+                  } else {
+                    // 如果还是找不到，刷新数据后重试
+                    loadTeacherData();
+                    setTimeout(() => {
+                      const bubble3 = document.querySelector(`[data-type="closed"][data-id="${questionId}"]`);
+                      if (bubble3) {
+                        bubble3.click();
+                      }
+                    }, 1000);
                   }
-                });
-              }, 100);
+                }, 1000);
+              }
             });
           }
         });
@@ -2523,8 +2606,8 @@
         bubble.dataset.id = question.id;
         bubble.innerHTML = `
           <div class="w-full h-full flex flex-col items-center justify-center text-center p-2">
-            <i class="fa fa-comment-o text-accent-${color}/70 mb-1"></i>
-            <span class="text-xs text-accent-${color}/80">${question.category_name || '问题'}</span>
+            <i class="fa fa-comment-o mb-1" style="color: ${getMacaronTextColor(color)};"></i>
+            <span class="text-xs" style="color: ${getMacaronTextColor(color)};">${question.category_name || '问题'}</span>
           </div>
         `;
         container.appendChild(bubble);
@@ -2564,7 +2647,7 @@
         bubble.dataset.id = question.id;
         bubble.innerHTML = `
           <div class="w-full h-full flex items-center justify-center">
-            <i class="fa fa-check text-accent-${color}/50"></i>
+            <i class="fa fa-check" style="color: ${getMacaronTextColor(color)};"></i>
           </div>
         `;
         container.appendChild(bubble);
@@ -2605,8 +2688,8 @@
         bubble.dataset.appointment = JSON.stringify(apt);
         bubble.innerHTML = `
           <div class="w-full h-full flex flex-col items-center justify-center text-center p-2">
-            <i class="fa fa-calendar-check-o text-accent-${color}/70 mb-1"></i>
-            <span class="text-xs text-accent-${color}/80">${apt.appointment_time}</span>
+            <i class="fa fa-calendar-check-o mb-1" style="color: ${getMacaronTextColor(color)};"></i>
+            <span class="text-xs" style="color: ${getMacaronTextColor(color)};">${apt.appointment_time}</span>
           </div>
         `;
         container.appendChild(bubble);
@@ -2625,6 +2708,10 @@
         newBubble.addEventListener('click', async () => {
           const type = newBubble.dataset.type;
           const id = newBubble.dataset.id;
+          
+          // 保存当前详情信息
+          currentDetailType = type;
+          currentDetailId = id;
 
           let color = 'blue';
           const classList = Array.from(newBubble.classList);
@@ -3334,10 +3421,33 @@
     bindTeacherBubbleEvents();
 
     // 关闭详情弹窗
+    // 存储当前打开的详情类型和ID
+    let currentDetailType = null;
+    let currentDetailId = null;
+    
     document.getElementById('close-detail').addEventListener('click', () => {
       document.getElementById('bubble-detail').classList.add('opacity-0');
       setTimeout(() => {
         document.getElementById('bubble-detail').classList.add('hidden');
+        
+        // 如果是已闭环类型，关闭后移除对应的泡泡
+        if (currentDetailType === 'closed' && currentDetailId) {
+          const bubble = document.querySelector(`[data-type="closed"][data-id="${currentDetailId}"]`);
+          if (bubble) {
+            bubble.remove();
+            // 更新标题
+            const container = document.getElementById('closed-bubbles');
+            const title = container?.parentElement?.querySelector('h3');
+            if (title && container) {
+              const remainingBubbles = container.querySelectorAll('.teacher-bubble').length;
+              title.textContent = `已闭环（${remainingBubbles}人）`;
+            }
+          }
+        }
+        
+        // 重置当前详情信息
+        currentDetailType = null;
+        currentDetailId = null;
       }, 500);
     });
 
