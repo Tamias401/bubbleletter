@@ -706,6 +706,25 @@ def get_appointments():
     
     return jsonify([apt.to_dict() for apt in appointments]), 200
 
+@app.route('/api/appointments/<int:appointment_id>', methods=['GET'])
+@jwt_required()
+def get_appointment(appointment_id):
+    """获取单个预约详情"""
+    current_user_id = int(get_jwt_identity())
+    claims = get_jwt()
+    role = claims.get('role')
+    
+    appointment = Appointment.query.get_or_404(appointment_id)
+    
+    # 权限检查
+    if role == 'student':
+        # 学生只能看自己的预约
+        if appointment.student_id != current_user_id:
+            return jsonify({'error': '无权访问此预约'}), 403
+    # 教师可以看所有预约，无需额外检查
+    
+    return jsonify(appointment.to_dict()), 200
+
 @app.route('/api/appointments/<int:appointment_id>', methods=['PUT'])
 @jwt_required()
 def update_appointment(appointment_id):
