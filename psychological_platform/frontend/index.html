@@ -1738,10 +1738,12 @@
       
       // 设置样式
       if (type === 'success') {
-        icon.className = 'fa fa-check-circle text-accent-green/70';
+        icon.className = 'fa fa-check-circle';
+        icon.style.color = '#00B359';
         toast.style.border = '1px solid var(--tw-color-accent-green)/30';
       } else if (type === 'warning') {
-        icon.className = 'fa fa-exclamation-circle text-accent-yellow/70';
+        icon.className = 'fa fa-exclamation-circle';
+        icon.style.color = '#F3B59B';
         toast.style.border = '1px solid var(--tw-color-accent-yellow)/30';
       }
       
@@ -3338,8 +3340,8 @@
           const categoryColor = getStudentCategoryColor(question.category_name);
           const statusText = hasTeacherReply ? '教师已回复' : '教师未回复';
           const statusIcon = hasTeacherReply
-            ? '<i class="fa fa-check-circle text-accent-green/70"></i>'
-            : '<i class="fa fa-circle-o text-accent-' + categoryColor + '/70"></i>';
+            ? '<i class="fa fa-check-circle" style="color: #00B359;"></i>'
+            : '<i class="fa fa-circle-o" style="color: ' + getMacaronTextColor(categoryColor) + ';"></i>';
 
           return `
             <div class="mb-3 p-3 rounded-xl bg-accent-${categoryColor}/10 bubble-shadow transition-all duration-300 hover:bg-accent-${categoryColor}/20" data-question-id="${question.id}">
