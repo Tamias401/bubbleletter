@@ -1,6 +1,6 @@
 """
 AI服务模块 - 用于生成AI回复和数据总结
-基于ModelScope的MiniMax模型
+基于ModelScope的DeepSeek-R1模型
 """
 from openai import OpenAI
 import os
@@ -23,7 +23,7 @@ class AIService:
             base_url='https://api-inference.modelscope.cn/v1',
             api_key=os.getenv('MODELSCOPE_API_KEY', 'ms-eb4207b7-b200-43d9-bce2-a49c0b7b43b1')
         )
-        self.model = 'MiniMax/MiniMax-M2'
+        self.model = 'deepseek-ai/DeepSeek-R1-0528'
     
     def generate_ai_reply(self, emotion_type: str, student_content: str) -> Optional[str]:
         """
@@ -74,9 +74,9 @@ class AIService:
             
             ai_reply = response.choices[0].message.content.strip()
             
-            # 记录AI原始回复（完整内容）
+            # 记录AI回复
             logger.info("-" * 80)
-            logger.info(f"【AI原始回复（清理前）】")
+            logger.info(f"【AI回复】")
             logger.info(f"长度: {len(ai_reply)} 字符")
             logger.info(f"完整内容:\n{ai_reply}")
             logger.info("-" * 80)
@@ -85,30 +85,6 @@ class AIService:
             if not ai_reply:
                 logger.warning("警告：AI返回的回复为空")
                 return None
-            
-            # 清理AI回复：移除可能的思考过程标记
-            import re
-            
-            # 移除XML标签和思考过程（包括redacted_reasoning）
-            original_length = len(ai_reply)
-            ai_reply_cleaned = re.sub(r'<think>.*?</think>', '', ai_reply, flags=re.DOTALL | re.IGNORECASE)
-            ai_reply = ai_reply_cleaned.strip()
-            
-            # 记录清理后的回复（完整内容）
-            logger.info("-" * 80)
-            logger.info(f"【AI清理后回复】")
-            logger.info(f"原始长度: {original_length} 字符")
-            logger.info(f"清理后长度: {len(ai_reply)} 字符")
-            logger.info(f"完整内容:\n{ai_reply}")
-            logger.info("-" * 80)
-            
-            # 如果清理后为空，返回None
-            if not ai_reply:
-                logger.warning("警告：清理后回复为空")
-                return None
-            
-            logger.info(f"【最终返回的AI回复】长度: {len(ai_reply)} 字符")
-            logger.info("=" * 80)
             
             return ai_reply
         except Exception as e:
