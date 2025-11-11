@@ -41,6 +41,8 @@ def token_not_fresh_callback(jwt_header, jwt_payload):
     return jsonify({'error': 'Token需要刷新', 'msg': 'Token需要刷新'}), 401
 
 # CORS配置：允许所有来源（开发环境）
+# 注意：file:// 协议本身不支持跨域请求，这是浏览器的安全限制
+# 必须使用HTTP服务器（如 python -m http.server）来访问前端文件
 CORS(app, resources={
     r"/*": {
         "origins": "*",
@@ -50,35 +52,8 @@ CORS(app, resources={
     }
 })
 
-# 添加CORS响应头处理（确保所有响应都包含CORS头）
-# 注意：file:// 协议本身不支持跨域请求，这是浏览器的安全限制
-# 必须使用HTTP服务器（如 python -m http.server）来访问前端文件
-@app.after_request
-def after_request(response):
-    # 允许所有来源（包括 file:// 协议，虽然浏览器可能仍然阻止）
-    origin = request.headers.get('Origin')
-    if origin:
-        response.headers.add('Access-Control-Allow-Origin', origin)
-    else:
-        response.headers.add('Access-Control-Allow-Origin', '*')
-    response.headers.add('Access-Control-Allow-Headers', 'Content-Type,Authorization')
-    response.headers.add('Access-Control-Allow-Methods', 'GET,PUT,POST,DELETE,OPTIONS')
-    response.headers.add('Access-Control-Allow-Credentials', 'true')
-    return response
-
-# 处理OPTIONS预检请求
-@app.before_request
-def handle_preflight():
-    if request.method == "OPTIONS":
-        origin = request.headers.get('Origin')
-        response = jsonify({})
-        if origin:
-            response.headers.add("Access-Control-Allow-Origin", origin)
-        else:
-            response.headers.add("Access-Control-Allow-Origin", "*")
-        response.headers.add('Access-Control-Allow-Headers', "Content-Type,Authorization")
-        response.headers.add('Access-Control-Allow-Methods', "GET,PUT,POST,DELETE,OPTIONS")
-        return response
+# 注意：不再需要手动添加CORS头，flask-cors会自动处理
+# 如果遇到重复头的问题，确保只使用CORS()配置，不要手动添加
 
 socketio = SocketIO(app, cors_allowed_origins="*", async_mode='eventlet')
 
