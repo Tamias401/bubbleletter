@@ -3785,8 +3785,53 @@
           `;
         }).join('');
 
+        // 绑定删除按钮事件
+        container.querySelectorAll('.student-delete-appointment-btn').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const aptId = btn.dataset.aptId;
+            addHiddenId(STUDENT_HIDDEN_APPOINTMENTS_KEY, aptId);
+            const card = btn.closest('[data-apt-id]');
+            if (card) {
+              card.remove();
+            }
+            // 检查是否还有记录
+            if (!container.querySelector('[data-apt-id]')) {
+              container.innerHTML = '<p class="text-center text-macaron-text/50 text-sm py-8">暂无预约记录</p>';
+            }
+            showFeedback('已为你隐藏该预约记录', 'success');
+          });
+        });
+
+        // 绑定点击事件查看详情
+        container.querySelectorAll('[data-apt-id]').forEach(item => {
+          item.addEventListener('click', async (e) => {
+            // 如果点击的是删除按钮，不触发详情查看
+            if (e.target.closest('.student-delete-appointment-btn')) {
+              return;
+            }
+            const aptId = item.dataset.aptId;
+            const apt = visibleAppointments.find(a => a.id == aptId);
+            if (apt) {
+              await showAppointmentDetail(apt);
+              document.getElementById('student-appointment-page').classList.remove('hidden');
+              setTimeout(() => {
+                document.getElementById('student-appointment-page').classList.add('opacity-100');
+                // 显示详情弹窗
+                const detailModal = document.getElementById('bubble-detail');
+                if (detailModal) {
+                  detailModal.classList.remove('hidden');
+                  setTimeout(() => {
+                    detailModal.classList.add('opacity-100');
+                  }, 100);
+                }
+              }, 100);
+            }
+          });
+        });
+
         // 异步加载未缓存的问题信息
-        appointments.forEach(apt => {
+        visibleAppointments.forEach(apt => {
           if (apt.question_id && !questionMap[apt.question_id]) {
             apiRequest(`/questions/${apt.question_id}`).then(question => {
               const aptCard = container.querySelector(`[data-apt-id="${apt.id}"]`);
