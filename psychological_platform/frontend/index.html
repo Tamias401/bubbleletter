@@ -624,6 +624,8 @@
 
     // 本地存储工具（用于隐藏记录，不影响数据库）
     const STUDENT_HIDDEN_REPLIES_KEY = 'studentHiddenReplies';
+    const STUDENT_HIDDEN_APPOINTMENTS_KEY = 'studentHiddenAppointments';
+    const TEACHER_HIDDEN_APPOINTMENTS_KEY = 'teacherHiddenAppointments';
     const TEACHER_HIDDEN_NEEDS_KEY = 'teacherHiddenNeeds';
     const TEACHER_HIDDEN_RESOLVED_KEY = 'teacherHiddenResolved';
     
@@ -1829,7 +1831,7 @@
     });
 
     // 选项C：希望线下见面聊
-    document.getElementById('option-c').addEventListener('click', () => {
+    document.getElementById('option-c').addEventListener('click', async () => {
       const aiLetterPage = document.getElementById('ai-letter-page');
       // 关闭AI回复页
       aiLetterPage.classList.add('opacity-0');
@@ -1862,9 +1864,49 @@
       }, 500);
     });
 
+    // 更新预约时段按钮状态（根据教师端已确认的预约）
+    async function updateAppointmentSlots() {
+      try {
+        // 获取所有预约
+        const appointments = await apiRequest('/appointments');
+        // 找出所有已确认的预约时间段
+        const confirmedTimes = new Set(
+          appointments
+            .filter(apt => apt.status === 'confirmed')
+            .map(apt => apt.appointment_time)
+        );
+        
+        // 更新所有预约时段按钮
+        document.querySelectorAll('.appointment-slot').forEach(slot => {
+          const timeSlot = slot.dataset.time;
+          if (confirmedTimes.has(timeSlot)) {
+            // 已确认的时间段：灰色，不可选
+            slot.classList.add('bg-gray-200', 'text-gray-400', 'cursor-not-allowed');
+            slot.classList.remove('hover:bg-macaron-blue/20', 'hover:border-accent-blue/30', 'border-gray-200');
+            slot.disabled = true;
+            slot.title = '该时段已被确认，无法选择';
+          } else {
+            // 可选的时间段：恢复正常样式
+            slot.classList.remove('bg-gray-200', 'text-gray-400', 'cursor-not-allowed');
+            slot.classList.add('border-gray-200', 'hover:bg-macaron-blue/20', 'hover:border-accent-blue/30');
+            slot.disabled = false;
+            slot.title = '';
+          }
+        });
+      } catch (error) {
+        console.error('更新预约时段状态失败:', error);
+      }
+    }
+    
     // 选择预约时段
     document.querySelectorAll('.appointment-slot').forEach(slot => {
       slot.addEventListener('click', () => {
+        // 如果按钮被禁用（已确认的时间段），不允许选择
+        if (slot.disabled) {
+          showFeedback('该时段已被确认，无法选择', 'warning');
+          return;
+        }
+        
         // 取消之前的选择
         if (selectedAppointment) {
           selectedAppointment.classList.remove('bg-accent-blue/30', 'border-accent-blue/50');
@@ -3378,7 +3420,7 @@
         
         // 为每个预约加载问题详情
         const aptWithQuestions = await Promise.all(
-          appointments.map(async (apt) => {
+          visibleAppointments.map(async (apt) => {
             let question = null;
             if (apt.question_id) {
               try {
@@ -3403,6 +3445,9 @@
           
           return `
             <div class="mb-4 p-4 rounded-xl bg-white/60 bubble-shadow relative cursor-pointer hover:bg-white/80 transition-all appointment-list-item" data-apt-id="${apt.id}">
+              <button class="absolute top-2 right-2 w-6 h-6 rounded-full bg-gray-200 hover:bg-gray-300 flex items-center justify-center transition-all duration-300 teacher-delete-appointment-btn" data-apt-id="${apt.id}" title="删除">
+                <i class="fa fa-times text-xs text-gray-600"></i>
+              </button>
               <div class="flex justify-between items-start mb-3">
                 <div class="flex-1">
                   <div class="flex items-center gap-2 mb-2">
@@ -3432,9 +3477,31 @@
           `;
         }).join('');
         
+        // 绑定删除按钮事件
+        container.querySelectorAll('.teacher-delete-appointment-btn').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const aptId = btn.dataset.aptId;
+            addHiddenId(TEACHER_HIDDEN_APPOINTMENTS_KEY, aptId);
+            const card = btn.closest('[data-apt-id]');
+            if (card) {
+              card.remove();
+            }
+            // 检查是否还有记录
+            if (!container.querySelector('[data-apt-id]')) {
+              container.innerHTML = '<p class="text-center text-macaron-text/50 text-sm py-8">暂无预约记录</p>';
+            }
+            showFeedback('已为你隐藏该预约记录', 'success');
+          });
+        });
+        
         // 绑定点击事件
         container.querySelectorAll('.appointment-list-item').forEach(item => {
-          item.addEventListener('click', async () => {
+          item.addEventListener('click', async (e) => {
+            // 如果点击的是删除按钮，不触发详情查看
+            if (e.target.closest('.teacher-delete-appointment-btn')) {
+              return;
+            }
             const aptId = item.dataset.aptId;
             const { apt } = aptWithQuestions.find(a => a.apt.id == aptId) || {};
             if (apt) {
@@ -3645,7 +3712,7 @@
         }
 
         // 先加载所有关联问题的信息
-        const questionPromises = appointments
+        const questionPromises = visibleAppointments
           .filter(apt => apt.question_id)
           .map(apt => 
             apiRequest(`/questions/${apt.question_id}`)
@@ -3667,7 +3734,7 @@
           }
         });
 
-        container.innerHTML = appointments.map(apt => {
+        container.innerHTML = visibleAppointments.map(apt => {
           // 获取预约状态
           const statusMap = {
             'pending': { text: '待确认', color: 'yellow' },
@@ -3683,7 +3750,9 @@
           
           return `
             <div class="mb-4 p-4 rounded-xl bg-white/60 bubble-shadow relative" data-apt-id="${apt.id}">
-              ${hasReply ? '<div class="absolute top-2 right-2 w-3 h-3 rounded-full bg-accent-green/70"></div>' : ''}
+              <button class="absolute top-2 right-2 w-6 h-6 rounded-full bg-gray-200 hover:bg-gray-300 flex items-center justify-center transition-all duration-300 student-delete-appointment-btn" data-apt-id="${apt.id}" title="删除">
+                <i class="fa fa-times text-xs text-gray-600"></i>
+              </button>
               <div class="flex justify-between items-start mb-3">
                 <div class="flex-1">
                   <div class="flex items-center gap-2 mb-2">
