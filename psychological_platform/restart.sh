@@ -86,12 +86,20 @@ fi
 FRONTEND_DIR="$(dirname "$0")/frontend"
 cd "$FRONTEND_DIR"
 
-# 在后台启动前端服务
+# 检查index.html是否存在
+if [ ! -f "index.html" ]; then
+    echo "错误: 找不到 index.html 文件在 $FRONTEND_DIR"
+    exit 1
+fi
+
+# 在后台启动前端服务（从frontend目录启动，这样可以直接访问index.html）
 echo "启动前端服务（后台运行）..."
+echo "前端目录: $(pwd)"
 nohup python3 -m http.server 8000 > ../frontend.log 2>&1 &
 FRONTEND_PID=$!
 echo "前端服务已启动 (PID: $FRONTEND_PID)"
 echo "前端日志: $(dirname "$0")/frontend.log"
+echo "访问地址: http://localhost:8000/index.html"
 
 # ==================== 完成 ====================
 echo ""
@@ -101,6 +109,11 @@ echo "=========================================="
 echo ""
 echo "后端服务: http://localhost:5001"
 echo "前端服务: http://localhost:8000/index.html"
+echo ""
+echo "⚠️  重要提示："
+echo "   1. 如果前端显示404，请确保访问: http://localhost:8000/index.html"
+echo "   2. 如果预约功能报错，请执行数据库迁移:"
+echo "      mysql -u root -p psychological_platform < database/add_cancel_reason.sql"
 echo ""
 echo "查看后端日志: tail -f $(dirname "$0")/backend.log"
 echo "查看前端日志: tail -f $(dirname "$0")/frontend.log"
