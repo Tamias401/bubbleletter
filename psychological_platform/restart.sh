@@ -52,6 +52,14 @@ else
     echo "未发现运行中的后端进程"
 fi
 
+# 检查并执行数据库迁移（添加cancel_reason字段）
+echo "检查数据库迁移..."
+MIGRATION_FILE="$(dirname "$0")/database/add_cancel_reason_simple.sql"
+if [ -f "$MIGRATION_FILE" ]; then
+    echo "执行数据库迁移（添加cancel_reason字段）..."
+    mysql -u root psychological_platform < "$MIGRATION_FILE" 2>/dev/null && echo "数据库迁移成功" || echo "数据库迁移可能已完成或需要手动执行"
+fi
+
 # 检查依赖是否安装
 if [ ! -d "venv" ] && [ ! -f ".installed" ]; then
     echo "正在安装依赖..."
@@ -112,8 +120,9 @@ echo "前端服务: http://localhost:8000/index.html"
 echo ""
 echo "⚠️  重要提示："
 echo "   1. 如果前端显示404，请确保访问: http://localhost:8000/index.html"
-echo "   2. 如果预约功能报错，请执行数据库迁移:"
-echo "      mysql -u root -p psychological_platform < database/add_cancel_reason.sql"
+echo "   2. 如果预约功能仍然报错，请手动执行数据库迁移:"
+echo "      mysql -u root -p psychological_platform < database/add_cancel_reason_simple.sql"
+echo "      或者: mysql -u root psychological_platform -e \"ALTER TABLE appointments ADD COLUMN cancel_reason TEXT NULL AFTER status;\""
 echo ""
 echo "查看后端日志: tail -f $(dirname "$0")/backend.log"
 echo "查看前端日志: tail -f $(dirname "$0")/frontend.log"
