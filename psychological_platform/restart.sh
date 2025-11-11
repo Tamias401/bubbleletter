@@ -1,0 +1,114 @@
+#!/bin/bash
+
+# 重启脚本：重启后端和前端服务
+
+echo "=========================================="
+echo "正在重启服务..."
+echo "=========================================="
+
+# ==================== 重启后端 ====================
+echo ""
+echo "【1/2】重启后端服务..."
+
+# 激活conda环境
+if command -v conda &> /dev/null; then
+    # 尝试使用conda activate（如果可用）
+    if [ -n "$CONDA_DEFAULT_ENV" ]; then
+        conda deactivate 2>/dev/null || true
+    fi
+    # 使用source激活（更可靠）
+    source "$(conda info --base)/etc/profile.d/conda.sh" 2>/dev/null || true
+    conda activate py310 2>/dev/null || {
+        # 如果conda activate失败，尝试直接使用环境
+        export PATH="/Applications/anaconda3/envs/py310/bin:$PATH"
+    }
+else
+    # 如果conda不可用，直接使用环境路径
+    export PATH="/Applications/anaconda3/envs/py310/bin:$PATH"
+fi
+
+# 检查Python版本
+python_version=$(python --version 2>&1 | awk '{print $2}')
+echo "当前Python版本: $python_version"
+
+# 检查是否在py310环境
+if [[ ! "$python_version" =~ ^3\.(10|12|13)\. ]]; then
+    echo "警告: Python版本不是3.10+，请检查conda环境"
+fi
+
+# 进入后端目录
+BACKEND_DIR="$(dirname "$0")/backend"
+cd "$BACKEND_DIR"
+
+# 查找并杀掉后端进程（端口5001）
+echo "检查后端进程（端口5001）..."
+BACKEND_PID=$(lsof -ti:5001 2>/dev/null)
+if [ -n "$BACKEND_PID" ]; then
+    echo "发现后端进程 (PID: $BACKEND_PID)，正在停止..."
+    kill -9 $BACKEND_PID 2>/dev/null || true
+    sleep 1
+    echo "后端进程已停止"
+else
+    echo "未发现运行中的后端进程"
+fi
+
+# 检查依赖是否安装
+if [ ! -d "venv" ] && [ ! -f ".installed" ]; then
+    echo "正在安装依赖..."
+    pip install -r requirements.txt
+    touch .installed
+fi
+
+# 在后台启动后端服务
+echo "启动后端服务（后台运行）..."
+nohup python app.py > ../backend.log 2>&1 &
+BACKEND_PID=$!
+echo "后端服务已启动 (PID: $BACKEND_PID)"
+echo "后端日志: $(dirname "$0")/backend.log"
+
+# ==================== 重启前端 ====================
+echo ""
+echo "【2/2】重启前端服务..."
+
+# 查找并杀掉前端进程（端口8000）
+echo "检查前端进程（端口8000）..."
+FRONTEND_PID=$(lsof -ti:8000 2>/dev/null)
+if [ -n "$FRONTEND_PID" ]; then
+    echo "发现前端进程 (PID: $FRONTEND_PID)，正在停止..."
+    kill -9 $FRONTEND_PID 2>/dev/null || true
+    sleep 1
+    echo "前端进程已停止"
+else
+    echo "未发现运行中的前端进程"
+fi
+
+# 进入前端目录
+FRONTEND_DIR="$(dirname "$0")/frontend"
+cd "$FRONTEND_DIR"
+
+# 在后台启动前端服务
+echo "启动前端服务（后台运行）..."
+nohup python3 -m http.server 8000 > ../frontend.log 2>&1 &
+FRONTEND_PID=$!
+echo "前端服务已启动 (PID: $FRONTEND_PID)"
+echo "前端日志: $(dirname "$0")/frontend.log"
+
+# ==================== 完成 ====================
+echo ""
+echo "=========================================="
+echo "服务重启完成！"
+echo "=========================================="
+echo ""
+echo "后端服务: http://localhost:5001"
+echo "前端服务: http://localhost:8000/index.html"
+echo ""
+echo "查看后端日志: tail -f $(dirname "$0")/backend.log"
+echo "查看前端日志: tail -f $(dirname "$0")/frontend.log"
+echo ""
+echo "停止服务:"
+echo "  后端: kill $BACKEND_PID"
+echo "  前端: kill $FRONTEND_PID"
+echo "  或使用: lsof -ti:5001 | xargs kill -9"
+echo "         lsof -ti:8000 | xargs kill -9"
+echo ""
+
