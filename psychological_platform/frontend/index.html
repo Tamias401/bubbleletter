@@ -1951,7 +1951,7 @@
         document.getElementById('appointment-page').classList.add('hidden');
         
         // 显示成功反馈
-        showFeedback(`预约成功！${name}，${selectedAppointment.dataset.time}见～`, 'success');
+        showFeedback(`${name}预约成功！请耐心等待老师确认～`, 'success');
         
         // 移除泡泡闪烁效果
         currentBubble.classList.remove('animate-blink');
@@ -3204,7 +3204,7 @@
               if (!needContainer.querySelector('[data-question-id]')) {
                 needContainer.innerHTML = '<p class="text-sm text-macaron-text/50 text-center py-6">暂无需要跟进的信息</p>';
               }
-              showFeedback('已为你隐藏该信息', 'success');
+              showFeedback('已删除至回收站', 'success');
             });
           });
           
@@ -3253,7 +3253,7 @@
               if (!resolvedContainer.querySelector('[data-question-id]')) {
                 resolvedContainer.innerHTML = '<p class="text-sm text-macaron-text/50 text-center py-6">暂无学生自助记录</p>';
               }
-              showFeedback('已为你隐藏该信息', 'success');
+              showFeedback('已删除至回收站', 'success');
             });
           });
           
@@ -3456,8 +3456,8 @@
           
           return `
             <div class="mb-4 p-4 rounded-xl bg-white/60 bubble-shadow relative cursor-pointer hover:bg-white/80 transition-all appointment-list-item" data-apt-id="${apt.id}">
-              <button class="absolute top-2 right-2 w-6 h-6 rounded-full bg-gray-200 hover:bg-gray-300 flex items-center justify-center transition-all duration-300 teacher-delete-appointment-btn" data-apt-id="${apt.id}" title="删除">
-                <i class="fa fa-times text-xs text-gray-600"></i>
+              <button class="absolute top-2 right-2 px-2 py-1 rounded-full text-xs bg-gray-100 text-macaron-text/60 hover:bg-red-100 hover:text-red-500 transition-all teacher-delete-appointment-btn" data-apt-id="${apt.id}" title="删除">
+                <i class="fa fa-trash-o"></i>
               </button>
               <div class="flex justify-between items-start mb-3">
                 <div class="flex-1">
@@ -3502,7 +3502,9 @@
             if (!container.querySelector('[data-apt-id]')) {
               container.innerHTML = '<p class="text-center text-macaron-text/50 text-sm py-8">暂无预约记录</p>';
             }
-            showFeedback('已为你隐藏该预约记录', 'success');
+            showFeedback('已删除至回收站', 'success');
+            // 重新加载列表以更新显示
+            loadAppointmentList();
           });
         });
         
@@ -3770,8 +3772,8 @@
           
           return `
             <div class="mb-4 p-4 rounded-xl bg-white/60 bubble-shadow relative" data-apt-id="${apt.id}">
-              <button class="absolute top-2 right-2 w-6 h-6 rounded-full bg-gray-200 hover:bg-gray-300 flex items-center justify-center transition-all duration-300 student-delete-appointment-btn" data-apt-id="${apt.id}" title="删除">
-                <i class="fa fa-times text-xs text-gray-600"></i>
+              <button class="absolute top-2 right-2 px-2 py-1 rounded-full text-xs bg-gray-100 text-macaron-text/60 hover:bg-red-100 hover:text-red-500 transition-all student-delete-appointment-btn" data-apt-id="${apt.id}" title="删除">
+                <i class="fa fa-trash-o"></i>
               </button>
               <div class="flex justify-between items-start mb-3">
                 <div class="flex-1">
@@ -3819,7 +3821,9 @@
             if (!container.querySelector('[data-apt-id]')) {
               container.innerHTML = '<p class="text-center text-macaron-text/50 text-sm py-8">暂无预约记录</p>';
             }
-            showFeedback('已为你隐藏该预约记录', 'success');
+            showFeedback('已删除至回收站', 'success');
+            // 重新加载列表以更新显示
+            loadAppointmentList();
           });
         });
 
@@ -3971,7 +3975,7 @@
             if (!container.querySelector('[data-question-id]')) {
               container.innerHTML = '<p class="text-center text-macaron-text/50 text-sm py-8">暂无回复记录</p>';
             }
-            showFeedback('已为你隐藏这条记录', 'success');
+            showFeedback('已删除至回收站', 'success');
           });
         });
       } catch (error) {
