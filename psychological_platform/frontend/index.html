@@ -341,7 +341,7 @@
       <div class="text-center mb-6">
         <i class="fa fa-heart text-5xl mb-4" style="color: #F29C9C;"></i>
         <p class="text-lg font-light text-macaron-text/80 leading-relaxed mb-4">学生很需要你的帮助，<br>请尽量寻找其他时间与ta线下沟通哦～</p>
-        <p class="text-sm text-macaron-text/60 mb-4">请填写取消原因（将显示给学生）：</p>
+        <p class="text-sm text-macaron-text/60 mb-4">给学生简单但暖心的回复，让ta知道你的关心：</p>
       </div>
       <textarea id="cancel-reason-input" class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-sm text-macaron-text/70 resize-none mb-4" rows="3" placeholder="请输入取消原因..."></textarea>
       <div class="flex gap-3 justify-end">
@@ -376,7 +376,7 @@
         <div class="p-4 border-b border-gray-100">
           <div class="flex items-center gap-2 mb-3">
             <span class="w-2 h-2 rounded-full bg-red-400"></span>
-            <h3 class="text-md font-light text-macaron-text/80">线下预约（0人）</h3>
+            <h3 class="text-md font-light text-macaron-text/80">待处理预约（0人）</h3>
           </div>
           <div class="flex flex-wrap gap-4" id="offline-bubbles">
             <!-- 动态加载预约数据 -->
@@ -877,6 +877,51 @@
                 // 打开最新回复的详情页面
                 showStudentReplyDetail(questionId);
               });
+            }
+          }
+        });
+        
+        socket.on('appointment_updated', (data) => {
+          console.log('收到预约状态更新:', data);
+          // 如果是学生端，显示弹窗提示
+          if (currentToken) {
+            const claims = JSON.parse(atob(currentToken.split('.')[1]));
+            if (claims.role === 'student') {
+              if (data.status === 'confirmed') {
+                showFeedback('你的预约已被教师确认，', 'success', false, '点击查看详情', async () => {
+                  // 打开预约详情
+                  await showAppointmentDetail(data);
+                  document.getElementById('student-appointment-page').classList.remove('hidden');
+                  setTimeout(() => {
+                    document.getElementById('student-appointment-page').classList.add('opacity-100');
+                    // 显示详情弹窗
+                    const detailModal = document.getElementById('bubble-detail');
+                    if (detailModal) {
+                      detailModal.classList.remove('hidden');
+                      setTimeout(() => {
+                        detailModal.classList.add('opacity-100');
+                      }, 100);
+                    }
+                  }, 100);
+                });
+              } else if (data.status === 'cancelled') {
+                showFeedback('你的预约已被取消，', 'warning', false, '点击查看详情', async () => {
+                  // 打开预约详情
+                  await showAppointmentDetail(data);
+                  document.getElementById('student-appointment-page').classList.remove('hidden');
+                  setTimeout(() => {
+                    document.getElementById('student-appointment-page').classList.add('opacity-100');
+                    // 显示详情弹窗
+                    const detailModal = document.getElementById('bubble-detail');
+                    if (detailModal) {
+                      detailModal.classList.remove('hidden');
+                      setTimeout(() => {
+                        detailModal.classList.add('opacity-100');
+                      }, 100);
+                    }
+                  }, 100);
+                });
+              }
             }
           }
         });
@@ -2692,11 +2737,11 @@
       
       // 更新标题
       if (title) {
-        title.textContent = `线下预约（${appointments.length}人）`;
+        title.textContent = `待处理预约（${appointments.length}人）`;
       }
       
       if (appointments.length === 0) {
-        container.innerHTML = '<p class="text-macaron-text/50 text-sm">暂无预约</p>';
+        container.innerHTML = '<p class="text-macaron-text/50 text-sm">暂无待处理</p>';
         return;
       }
       
@@ -3406,6 +3451,10 @@
     // 显示预约详情（复用现有详情弹窗）
     async function showAppointmentDetail(apt) {
       try {
+        // 判断是学生端还是教师端
+        const claims = currentToken ? JSON.parse(atob(currentToken.split('.')[1])) : null;
+        const isStudent = claims && claims.role === 'student';
+        
         const detailHeader = document.getElementById('detail-header');
         const detailContainer = document.getElementById('detail-container');
         const detailActions = document.getElementById('detail-actions');
@@ -3435,11 +3484,13 @@
         detailContent.innerHTML = `
           <div class="space-y-4">
             <div class="p-3 rounded-xl bg-white/60">
-              <p class="text-sm text-macaron-text/70 mb-2">学生姓名：${apt.real_name || '未知'}</p>
+              <p class="text-sm text-macaron-text/70 mb-2">${isStudent ? '预约时段' : '学生姓名'}：${isStudent ? apt.appointment_time : (apt.real_name || '未知')}</p>
             </div>
-            <div class="p-3 rounded-xl bg-white/60">
-              <p class="text-sm text-macaron-text/70 mb-2">预约时段：${apt.appointment_time}</p>
-            </div>
+            ${!isStudent ? `
+              <div class="p-3 rounded-xl bg-white/60">
+                <p class="text-sm text-macaron-text/70 mb-2">预约时段：${apt.appointment_time}</p>
+              </div>
+            ` : ''}
             ${apt.cancel_reason ? `
               <div class="p-3 rounded-xl bg-white/60">
                 <label class="block text-sm font-medium text-macaron-text/80 mb-2">取消原因：</label>
@@ -3461,13 +3512,37 @@
           </div>
         `;
         
-        detailActions.innerHTML = `
-          <button class="confirm-appointment px-6 py-2 rounded-full bg-accent-green/30 transition-all duration-300 hover:scale-105 mr-3" style="color: #00B359;" data-id="${apt.id}">确认预约</button>
-          <button class="cancel-appointment px-6 py-2 rounded-full bg-accent-red/30 text-accent-red/80 transition-all duration-300 hover:scale-105" data-id="${apt.id}">取消预约</button>
+        // 学生端查看已取消预约时，只显示返回按钮；教师端显示确认/取消按钮
+        if (isStudent && apt.status === 'cancelled') {
+          detailActions.innerHTML = `
+            <button class="close-detail-btn px-6 py-2 rounded-full bg-gray-200 text-gray-600 transition-all duration-300 hover:scale-105">返回</button>
           `;
-        
-        document.querySelector('.confirm-appointment')?.addEventListener('click', () => updateAppointmentStatus(apt.id, 'confirmed'));
-        document.querySelector('.cancel-appointment')?.addEventListener('click', () => updateAppointmentStatus(apt.id, 'cancelled'));
+          document.querySelector('.close-detail-btn')?.addEventListener('click', () => {
+            document.getElementById('bubble-detail').classList.add('opacity-0');
+            setTimeout(() => {
+              document.getElementById('bubble-detail').classList.add('hidden');
+            }, 500);
+          });
+        } else if (!isStudent) {
+          // 教师端显示确认/取消按钮
+          detailActions.innerHTML = `
+            <button class="confirm-appointment px-6 py-2 rounded-full bg-accent-green/30 transition-all duration-300 hover:scale-105 mr-3" style="color: #00B359;" data-id="${apt.id}">确认预约</button>
+            <button class="cancel-appointment px-6 py-2 rounded-full bg-accent-red/30 text-accent-red/80 transition-all duration-300 hover:scale-105" data-id="${apt.id}">取消预约</button>
+          `;
+          document.querySelector('.confirm-appointment')?.addEventListener('click', () => updateAppointmentStatus(apt.id, 'confirmed'));
+          document.querySelector('.cancel-appointment')?.addEventListener('click', () => updateAppointmentStatus(apt.id, 'cancelled'));
+        } else {
+          // 学生端查看其他状态的预约，只显示返回按钮
+          detailActions.innerHTML = `
+            <button class="close-detail-btn px-6 py-2 rounded-full bg-gray-200 text-gray-600 transition-all duration-300 hover:scale-105">返回</button>
+          `;
+          document.querySelector('.close-detail-btn')?.addEventListener('click', () => {
+            document.getElementById('bubble-detail').classList.add('opacity-0');
+            setTimeout(() => {
+              document.getElementById('bubble-detail').classList.add('hidden');
+            }, 500);
+          });
+        }
         
         // 显示详情弹窗
         document.getElementById('bubble-detail').classList.remove('hidden');
@@ -3828,72 +3903,7 @@
 
     // ==================== 简化弹窗提示功能 ====================
     
-    // 检测预约状态变更（学生端）
-    let lastAppointmentStatuses = {};
-    async function checkAppointmentStatusChanges() {
-      if (!currentToken) return;
-      try {
-        const claims = JSON.parse(atob(currentToken.split('.')[1]));
-        if (claims.role !== 'student') return;
-        
-        const appointments = await apiRequest('/appointments');
-        const currentStatuses = {};
-        appointments.forEach(apt => {
-          currentStatuses[apt.id] = apt.status;
-          const lastStatus = lastAppointmentStatuses[apt.id];
-          
-          if (lastStatus && lastStatus !== apt.status) {
-            if (apt.status === 'confirmed') {
-              showFeedback('你的预约已被教师确认，', 'success', false, '点击查看详情', async () => {
-                // 打开预约详情
-                await showAppointmentDetail(apt);
-                document.getElementById('student-appointment-page').classList.remove('hidden');
-                setTimeout(() => {
-                  document.getElementById('student-appointment-page').classList.add('opacity-100');
-                  // 显示详情弹窗
-                  const detailModal = document.getElementById('bubble-detail');
-                  if (detailModal) {
-                    detailModal.classList.remove('hidden');
-                    setTimeout(() => {
-                      detailModal.classList.add('opacity-100');
-                    }, 100);
-                  }
-                }, 100);
-              });
-            } else if (apt.status === 'cancelled') {
-              showFeedback('你的预约已被取消，', 'warning', false, '点击查看详情', async () => {
-                // 打开预约详情
-                await showAppointmentDetail(apt);
-                document.getElementById('student-appointment-page').classList.remove('hidden');
-                setTimeout(() => {
-                  document.getElementById('student-appointment-page').classList.add('opacity-100');
-                  // 显示详情弹窗
-                  const detailModal = document.getElementById('bubble-detail');
-                  if (detailModal) {
-                    detailModal.classList.remove('hidden');
-                    setTimeout(() => {
-                      detailModal.classList.add('opacity-100');
-                    }, 100);
-                  }
-                }, 100);
-              });
-            }
-          }
-        });
-        lastAppointmentStatuses = currentStatuses;
-      } catch (error) {
-        console.error('检测预约状态变更失败:', error);
-      }
-    }
-    
-    // 每10秒检测一次预约状态变更
-    if (currentToken) {
-      const claims = JSON.parse(atob(currentToken.split('.')[1]));
-      if (claims.role === 'student') {
-        checkAppointmentStatusChanges();
-        setInterval(checkAppointmentStatusChanges, 10000);
-      }
-    }
+    // 注意：预约状态变更已改为通过WebSocket实时推送，不再需要轮询检测
     
   </script>
 </body>
