@@ -1844,6 +1844,8 @@
         document.getElementById('appointment-page').classList.remove('hidden');
         setTimeout(() => {
           document.getElementById('appointment-page').classList.add('opacity-100');
+          // 加载并更新预约时段按钮状态
+          updateAppointmentSlots();
         }, 100);
       }, 500);
     });
@@ -3415,8 +3417,17 @@
           return;
         }
         
+        // 应用本地隐藏过滤（教师端）
+        const hiddenIds = new Set(loadHiddenIds(TEACHER_HIDDEN_APPOINTMENTS_KEY));
+        const visibleAppointments = appointments.filter(apt => !hiddenIds.has(String(apt.id)));
+        
+        if (visibleAppointments.length === 0) {
+          container.innerHTML = '<p class="text-center text-macaron-text/50 text-sm py-8">暂无预约记录</p>';
+          return;
+        }
+        
         // 按时间倒序排列
-        appointments.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+        visibleAppointments.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
         
         // 为每个预约加载问题详情
         const aptWithQuestions = await Promise.all(
