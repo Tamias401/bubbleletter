@@ -2784,6 +2784,12 @@
               <div class="p-3 rounded-xl bg-white/60">
                     <p class="text-sm text-macaron-text/70 mb-2">预约时段：${aptData.appointment_time}</p>
               </div>
+                  ${aptData.cancel_reason ? `
+                    <div class="p-3 rounded-xl bg-white/60">
+                      <label class="block text-sm font-medium text-macaron-text/80 mb-2">取消原因：</label>
+                      <p class="text-sm text-macaron-text/70">${aptData.cancel_reason}</p>
+                    </div>
+                  ` : ''}
                   ${aptData.question_id ? `
                     <div class="space-y-3">
               <div class="p-3 rounded-xl bg-white/60">
@@ -3360,6 +3366,12 @@
                   <p class="text-sm text-macaron-text/70 mb-1"><strong>学生姓名：</strong>${apt.real_name || '未知'}</p>
                   <p class="text-sm text-macaron-text/70 mb-1"><strong>预约时间：</strong>${apt.appointment_time}</p>
                   <p class="text-sm text-macaron-text/70 mb-1"><strong>预约日期：</strong>${apt.created_at ? new Date(apt.created_at).toLocaleDateString('zh-CN') : '未知'}</p>
+                  ${apt.cancel_reason ? `
+                    <div class="mt-2 p-3 rounded-lg bg-gray-50/50">
+                      <p class="text-xs text-macaron-text/60 mb-1"><strong>取消原因：</strong></p>
+                      <p class="text-sm text-macaron-text/70">${apt.cancel_reason}</p>
+                    </div>
+                  ` : ''}
                   ${question ? `
                     <div class="mt-3 p-3 rounded-lg bg-gray-50/50 question-info">
                       <p class="text-xs text-macaron-text/60 mb-2"><strong>问题类型：</strong>${question.category_name || '未知类型'}</p>
@@ -3428,6 +3440,12 @@
             <div class="p-3 rounded-xl bg-white/60">
               <p class="text-sm text-macaron-text/70 mb-2">预约时段：${apt.appointment_time}</p>
             </div>
+            ${apt.cancel_reason ? `
+              <div class="p-3 rounded-xl bg-white/60">
+                <label class="block text-sm font-medium text-macaron-text/80 mb-2">取消原因：</label>
+                <p class="text-sm text-macaron-text/70">${apt.cancel_reason}</p>
+              </div>
+            ` : ''}
             ${apt.question_id ? `
               <div class="space-y-3">
                 <div class="p-3 rounded-xl bg-white/60">
@@ -3598,6 +3616,12 @@
                   </div>
                   <p class="text-sm text-macaron-text/70 mb-1"><strong>预约时间：</strong>${apt.appointment_time}</p>
                   <p class="text-sm text-macaron-text/70 mb-1"><strong>预约日期：</strong>${apt.created_at ? new Date(apt.created_at).toLocaleDateString('zh-CN') : '未知'}</p>
+                  ${apt.cancel_reason ? `
+                    <div class="mt-2 p-3 rounded-lg bg-gray-50/50">
+                      <p class="text-xs text-macaron-text/60 mb-1"><strong>取消原因：</strong></p>
+                      <p class="text-sm text-macaron-text/70">${apt.cancel_reason}</p>
+                    </div>
+                  ` : ''}
                   ${question ? `
                     <div class="mt-3 p-3 rounded-lg bg-gray-50 question-info">
                       <p class="text-xs text-macaron-text/60 mb-2"><strong>问题类型：</strong>${question.category_name || '未知类型'}</p>
