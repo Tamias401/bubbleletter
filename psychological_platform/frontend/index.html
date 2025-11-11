@@ -337,10 +337,17 @@
 
   <!-- 取消预约温馨提示弹窗 -->
   <div id="cancel-appointment-reminder" class="hidden fixed inset-0 bg-macaron-white/90 backdrop-blur-sm flex items-center justify-center z-[70] transition-all duration-700">
-    <div class="w-[90%] max-w-md rounded-3xl envelope-shadow bg-white/90 p-8 text-center">
-      <i class="fa fa-heart text-5xl mb-4" style="color: #F29C9C;"></i>
-      <p class="text-lg font-light text-macaron-text/80 leading-relaxed mb-6">学生很需要你的帮助，<br>请尽量寻找其他时间与ta线下沟通哦～</p>
-      <button id="close-cancel-reminder" class="px-8 py-3 rounded-full bg-accent-pink/30 transition-all duration-300 hover:scale-105" style="color: #F29C9C;">知道了</button>
+    <div class="w-[90%] max-w-md rounded-3xl envelope-shadow bg-white/90 p-8">
+      <div class="text-center mb-6">
+        <i class="fa fa-heart text-5xl mb-4" style="color: #F29C9C;"></i>
+        <p class="text-lg font-light text-macaron-text/80 leading-relaxed mb-4">学生很需要你的帮助，<br>请尽量寻找其他时间与ta线下沟通哦～</p>
+        <p class="text-sm text-macaron-text/60 mb-4">请填写取消原因（将显示给学生）：</p>
+      </div>
+      <textarea id="cancel-reason-input" class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-sm text-macaron-text/70 resize-none mb-4" rows="3" placeholder="请输入取消原因..."></textarea>
+      <div class="flex gap-3 justify-end">
+        <button id="confirm-cancel-appointment" class="px-8 py-3 rounded-full bg-accent-pink/30 transition-all duration-300 hover:scale-105" style="color: #F29C9C;">确认取消</button>
+        <button id="close-cancel-reminder" class="px-8 py-3 rounded-full bg-gray-200 text-gray-600 transition-all duration-300 hover:scale-105">取消</button>
+      </div>
     </div>
   </div>
 
@@ -368,7 +375,7 @@
         <!-- 线下预约泡泡行 -->
         <div class="p-4 border-b border-gray-100">
           <div class="flex items-center gap-2 mb-3">
-            <span class="w-2 h-2 rounded-full bg-red-500"></span>
+            <span class="w-2 h-2 rounded-full bg-red-400"></span>
             <h3 class="text-md font-light text-macaron-text/80">线下预约（0人）</h3>
           </div>
           <div class="flex flex-wrap gap-4" id="offline-bubbles">
@@ -410,7 +417,7 @@
       </button>
       <button id="teacher-history-btn" class="w-16 h-16 rounded-full bg-macaron-yellow/20 flex flex-col items-center justify-center transition-all duration-500 hover:scale-110 hover:bg-macaron-yellow/30 relative">
         <i class="fa fa-history mb-1" style="color: #F3B59B;"></i>
-        <span class="text-xs" style="color: #F3B59B;">历史信息</span>
+        <span class="text-xs" style="color: #F3B59B;">回复管理</span>
       </button>
     </div>
   </div>
@@ -554,7 +561,7 @@
   <div id="teacher-history-page" class="hidden fixed inset-0 bg-macaron-white/90 backdrop-blur-sm flex items-center justify-center z-50 transition-all duration-700">
     <div class="w-[94%] max-w-5xl h-[80%] max-h-[620px] rounded-3xl envelope-shadow flex flex-col overflow-hidden transition-all duration-500 bg-white/85">
       <div class="px-6 py-4 flex justify-between items-center bg-macaron-yellow/30">
-        <h3 class="text-xl font-light" style="color: #F3B59B;">历史信息</h3>
+        <h3 class="text-xl font-light" style="color: #F3B59B;">回复管理</h3>
         <button id="close-teacher-history" class="w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 hover:bg-white/50">
           <i class="fa fa-times"></i>
         </button>
@@ -2639,17 +2646,31 @@
         return;
       }
       
-      // 创建泡泡（简化显示）
-      questions.slice(0, 12).forEach((question, index) => {
-        const colors = ['blue', 'yellow', 'pink', 'green', 'purple', 'orange'];
-        const color = colors[index % colors.length];
+      // 情绪类型到颜色的映射
+      const emotionColors = {
+        '学业压力': 'blue',
+        '学习压力': 'blue',
+        '人际矛盾': 'yellow',
+        '人际关系': 'yellow',
+        '家庭困扰': 'green',
+        '情绪低落': 'pink',
+        '焦虑抑郁': 'pink',
+        '自我认同': 'purple',
+        '自我认知': 'purple',
+        '其他': 'orange'
+      };
+      
+      // 创建泡泡（图标+问题类型格式，和待回复一致）
+      questions.slice(0, 10).forEach((question, index) => {
+        const color = emotionColors[question.category_name] || 'blue';
         const bubble = document.createElement('div');
-        bubble.className = `teacher-bubble w-20 h-20 rounded-full bg-accent-${color}/10 bubble-shadow cursor-pointer transition-all duration-500 hover:scale-110`;
+        bubble.className = `teacher-bubble w-24 h-24 rounded-full bg-accent-${color}/20 bubble-shadow cursor-pointer transition-all duration-500 hover:scale-110`;
         bubble.dataset.type = 'closed';
         bubble.dataset.id = question.id;
         bubble.innerHTML = `
-          <div class="w-full h-full flex items-center justify-center">
-            <i class="fa fa-check" style="color: ${getMacaronTextColor(color)};"></i>
+          <div class="w-full h-full flex flex-col items-center justify-center text-center p-2">
+            <i class="fa fa-check-circle mb-1" style="color: ${getMacaronTextColor(color)};"></i>
+            <span class="text-xs" style="color: ${getMacaronTextColor(color)};">${question.category_name || '问题'}</span>
           </div>
         `;
         container.appendChild(bubble);
@@ -2891,13 +2912,58 @@
     
     // 关闭取消预约提示
     document.getElementById('close-cancel-reminder')?.addEventListener('click', () => {
-      // 立即关闭弹窗和预约详情（如果还在显示）
+      // 立即关闭弹窗
       document.getElementById('cancel-appointment-reminder').classList.add('opacity-0');
-      document.getElementById('bubble-detail').classList.add('opacity-0');
       setTimeout(() => {
         document.getElementById('cancel-appointment-reminder').classList.add('hidden');
-        document.getElementById('bubble-detail').classList.add('hidden');
+        document.getElementById('cancel-reason-input').value = '';
+        currentCancelAppointmentId = null;
       }, 100);
+    });
+    
+    // 确认取消预约
+    document.getElementById('confirm-cancel-appointment')?.addEventListener('click', async () => {
+      if (!currentCancelAppointmentId) return;
+      
+      const cancelReason = document.getElementById('cancel-reason-input').value.trim();
+      if (!cancelReason) {
+        showFeedback('请填写取消原因', 'warning');
+        return;
+      }
+      
+      try {
+        await apiRequest(`/appointments/${currentCancelAppointmentId}`, {
+          method: 'PUT',
+          body: JSON.stringify({ 
+            status: 'cancelled',
+            cancel_reason: cancelReason
+          })
+        });
+        
+        showFeedback('预约已取消', 'success');
+        
+        // 关闭弹窗
+        document.getElementById('cancel-appointment-reminder').classList.add('opacity-0');
+        setTimeout(() => {
+          document.getElementById('cancel-appointment-reminder').classList.add('hidden');
+          document.getElementById('cancel-reason-input').value = '';
+          currentCancelAppointmentId = null;
+        }, 100);
+        
+        // 刷新教师端数据和预约周历
+        loadTeacherData();
+        // 刷新当前视图
+        const calendarView = document.getElementById('appointment-calendar-grid');
+        const listView = document.getElementById('appointment-list-view');
+        if (calendarView && !calendarView.classList.contains('hidden')) {
+          loadAppointmentCalendar();
+        } else if (listView && !listView.classList.contains('hidden')) {
+          loadAppointmentList();
+        }
+      } catch (error) {
+        console.error('更新预约状态失败:', error);
+        showFeedback('操作失败: ' + error.message, 'warning');
+      }
     });
     
     // 更新预约状态
@@ -2905,43 +2971,21 @@
       try {
         // 如果是取消预约，先关闭预约详情窗口，然后显示温馨提示
         if (status === 'cancelled') {
+          currentCancelAppointmentId = appointmentId;
           // 立即关闭预约详情窗口
           document.getElementById('bubble-detail').classList.add('opacity-0');
           setTimeout(() => {
             document.getElementById('bubble-detail').classList.add('hidden');
           }, 100);
           
+          // 清空输入框
+          document.getElementById('cancel-reason-input').value = '';
+          
           // 显示温馨提示
           document.getElementById('cancel-appointment-reminder').classList.remove('hidden');
           setTimeout(() => {
             document.getElementById('cancel-appointment-reminder').classList.add('opacity-100');
           }, 150);
-          
-          // 延迟执行取消操作，等用户看到提示
-          setTimeout(async () => {
-            try {
-              await apiRequest(`/appointments/${appointmentId}`, {
-                method: 'PUT',
-                body: JSON.stringify({ status })
-              });
-              
-              showFeedback('预约已取消', 'success');
-              
-              // 刷新教师端数据和预约周历
-              loadTeacherData();
-              // 刷新当前视图
-              const calendarView = document.getElementById('appointment-calendar-grid');
-              const listView = document.getElementById('appointment-list-view');
-              if (calendarView && !calendarView.classList.contains('hidden')) {
-                loadAppointmentCalendar();
-              } else if (listView && !listView.classList.contains('hidden')) {
-                loadAppointmentList();
-              }
-            } catch (error) {
-              console.error('更新预约状态失败:', error);
-              showFeedback('操作失败: ' + error.message, 'warning');
-            }
-          }, 2000);
           
           return;
         }
@@ -3009,8 +3053,8 @@
         
         renderTeacherHistory(needsList, resolvedList);
       } catch (error) {
-        console.error('加载历史信息失败:', error);
-        showFeedback('加载历史信息失败: ' + error.message, 'warning');
+        console.error('加载回复管理失败:', error);
+        showFeedback('加载回复管理失败: ' + error.message, 'warning');
       }
     }
     
@@ -3312,7 +3356,6 @@
                 <div class="flex-1">
                   <div class="flex items-center gap-2 mb-2">
                     <span class="px-3 py-1 rounded-full text-xs ${apt.status === 'cancelled' ? 'bg-gray-200 text-gray-500' : `bg-accent-${status.color}/20`}" ${apt.status !== 'cancelled' ? `style="color: ${getMacaronTextColor(status.color)};"` : ''}>${status.text}</span>
-                    ${hasReply ? '<span class="px-3 py-1 rounded-full text-xs bg-accent-green/20" style="color: #00B359;">已回复</span>' : '<span class="px-3 py-1 rounded-full text-xs bg-gray-200 text-gray-500">未回复</span>'}
                   </div>
                   <p class="text-sm text-macaron-text/70 mb-1"><strong>学生姓名：</strong>${apt.real_name || '未知'}</p>
                   <p class="text-sm text-macaron-text/70 mb-1"><strong>预约时间：</strong>${apt.appointment_time}</p>
@@ -3552,7 +3595,6 @@
                 <div class="flex-1">
                   <div class="flex items-center gap-2 mb-2">
                     <span class="px-3 py-1 rounded-full text-xs bg-accent-${status.color}/20" style="color: ${getMacaronTextColor(status.color)};">${status.text}</span>
-                    ${hasReply ? '<span class="px-3 py-1 rounded-full text-xs bg-accent-green/20" style="color: #00B359;">已回复</span>' : '<span class="px-3 py-1 rounded-full text-xs bg-gray-200 text-gray-500">未回复</span>'}
                   </div>
                   <p class="text-sm text-macaron-text/70 mb-1"><strong>预约时间：</strong>${apt.appointment_time}</p>
                   <p class="text-sm text-macaron-text/70 mb-1"><strong>预约日期：</strong>${apt.created_at ? new Date(apt.created_at).toLocaleDateString('zh-CN') : '未知'}</p>
@@ -3614,8 +3656,16 @@
           return;
         }
 
-        // 只保留已转发或已有教师回复的问题
+        // 获取所有预约，排除预约相关的问题
+        const appointments = await apiRequest('/appointments').catch(() => []);
+        const appointmentQuestionIds = new Set(appointments.map(apt => apt.question_id).filter(id => id));
+        
+        // 只保留已转发或已有教师回复的问题，且排除预约相关的问题
         const filteredQuestions = questions.filter(question => {
+          // 排除预约相关的问题
+          if (appointmentQuestionIds.has(question.id)) {
+            return false;
+          }
           const hasTeacherReply = question.reply_count > 0 || (question.replies && question.replies.length > 0);
           const forwarded = isForwardedToTeacher(question);
           return forwarded || hasTeacherReply;

@@ -359,7 +359,11 @@ def get_questions():
         if category_id:
             query = query.filter_by(category_id=category_id)
         if status:
-            query = query.filter_by(status=status)
+            # 如果status=pending，只返回forwarded_to_teacher=true的问题
+            if status == 'pending':
+                query = query.filter_by(status=status, forwarded_to_teacher=True)
+            else:
+                query = query.filter_by(status=status)
     
     questions = query.order_by(Question.created_at.desc()).all()
     
@@ -728,8 +732,7 @@ def get_appointment(appointment_id):
 @app.route('/api/appointments/<int:appointment_id>', methods=['PUT'])
 @jwt_required()
 def update_appointment(appointment_id):
-    """更新预约状态（教师确认/取消）"""
-    current_user_id = int(get_jwt_identity())
+    """更新预约状态（教师操作）"""
     claims = get_jwt()
     
     if claims.get('role') != 'teacher':
@@ -739,11 +742,13 @@ def update_appointment(appointment_id):
     
     data = request.get_json()
     status = data.get('status')
+    cancel_reason = data.get('cancel_reason')
     
-    if status not in ['confirmed', 'cancelled', 'completed']:
-        return jsonify({'error': '无效的状态'}), 400
+    if status:
+        appointment.status = status
+        if status == 'cancelled' and cancel_reason:
+            appointment.cancel_reason = cancel_reason
     
-    appointment.status = status
     db.session.commit()
     
     # 通过WebSocket通知学生
@@ -753,10 +758,7 @@ def update_appointment(appointment_id):
     except Exception as e:
         print(f"WebSocket通知失败: {e}")
     
-    return jsonify({
-        'message': '预约状态更新成功',
-        'appointment': appointment.to_dict()
-    }), 200
+    return jsonify(appointment.to_dict()), 200
 
 # ==================== 数据统计相关 ====================
 

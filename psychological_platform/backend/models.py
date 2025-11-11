@@ -142,6 +142,7 @@ class Appointment(db.Model):
     real_name = db.Column(db.String(50), nullable=False)
     appointment_time = db.Column(db.String(50), nullable=False)  # 如"周一 14:00-14:30"
     status = db.Column(db.Enum('pending', 'confirmed', 'cancelled', 'completed'), default='pending', index=True)
+    cancel_reason = db.Column(db.Text, nullable=True)  # 取消原因
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
@@ -153,6 +154,7 @@ class Appointment(db.Model):
             'real_name': self.real_name,
             'appointment_time': self.appointment_time,
             'status': self.status,
+            'cancel_reason': self.cancel_reason,
             'created_at': self.created_at.isoformat() if self.created_at else None,
             'updated_at': self.updated_at.isoformat() if self.updated_at else None
         }
