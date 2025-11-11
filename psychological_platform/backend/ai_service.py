@@ -186,12 +186,28 @@ class AIService:
                 if len(category_examples[category]) < 2 and q.get('content'):
                     category_examples[category].append(q.get('content', '')[:100])  # 只取前100字作为示例
             
-            # 构建问题统计文本
-            stats_text = "本周学生心理问题统计：\n"
+            # 构建问题统计文本，包含问题、AI预回答、老师回复
+            stats_text = "本周学生心理问题统计（包含问题内容、AI预回答、老师回复）：\n\n"
+            for i, q in enumerate(questions_data, 1):
+                category = q.get('category_name', '其他')
+                content = q.get('content', '无内容')
+                ai_reply = q.get('ai_reply', '暂无AI预回答')
+                teacher_replies = q.get('teacher_replies', [])
+                
+                stats_text += f"问题{i}（{category}）：\n"
+                stats_text += f"  学生问题：{content[:200]}{'...' if len(content) > 200 else ''}\n"
+                stats_text += f"  AI预回答：{ai_reply[:200]}{'...' if len(ai_reply) > 200 else ''}\n"
+                if teacher_replies:
+                    for j, reply in enumerate(teacher_replies, 1):
+                        stats_text += f"  老师回复{j}：{reply[:200]}{'...' if len(reply) > 200 else ''}\n"
+                else:
+                    stats_text += f"  老师回复：暂无\n"
+                stats_text += "\n"
+            
+            # 添加类别统计
+            stats_text += "\n类别统计：\n"
             for category, count in sorted(category_counts.items(), key=lambda x: x[1], reverse=True):
                 stats_text += f"- {category}: {count}次\n"
-                if category_examples[category]:
-                    stats_text += f"  示例：{category_examples[category][0]}\n"
             
             system_prompt = """你是一位专业的心理健康教育专家，擅长分析学生心理问题数据并给出教学建议。
 你需要根据本周学生心理问题的统计数据，生成一份总结报告，并在最后严格按照指定格式输出三条心理课主题建议。"""

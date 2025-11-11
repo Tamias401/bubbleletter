@@ -364,34 +364,36 @@
     
     <!-- 泡泡罐 -->
     <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-[80%] max-w-3xl h-[60%] max-h-[500px] rounded-3xl jar-shadow bg-white/60 flex flex-col overflow-hidden">
-      <!-- 线下预约泡泡行 -->
-      <div class="p-4 border-b border-gray-100">
-        <div class="flex items-center gap-2 mb-3">
-          <span class="w-2 h-2 rounded-full bg-accent-red/50"></span>
-          <h3 class="text-md font-light text-macaron-text/80">线下预约（0人）</h3>
+      <div class="flex-1 overflow-y-auto">
+        <!-- 线下预约泡泡行 -->
+        <div class="p-4 border-b border-gray-100">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="w-2 h-2 rounded-full bg-red-500"></span>
+            <h3 class="text-md font-light text-macaron-text/80">线下预约（0人）</h3>
+          </div>
+          <div class="flex flex-wrap gap-4" id="offline-bubbles">
+            <!-- 动态加载预约数据 -->
+          </div>
         </div>
-        <div class="flex flex-wrap gap-4" id="offline-bubbles">
-          <!-- 动态加载预约数据 -->
+        <!-- 待回复泡泡行 -->
+        <div class="p-4 border-b border-gray-100">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="w-2 h-2 rounded-full bg-accent-blue/50"></span>
+            <h3 class="text-md font-light text-macaron-text/80">待回复（0人）</h3>
+          </div>
+          <div class="flex flex-wrap gap-4" id="pending-bubbles">
+            <!-- 动态加载待回复问题 -->
+          </div>
         </div>
-      </div>
-      <!-- 待回复泡泡行 -->
-      <div class="p-4 border-b border-gray-100 flex-1">
-        <div class="flex items-center gap-2 mb-3">
-          <span class="w-2 h-2 rounded-full bg-accent-blue/50"></span>
-          <h3 class="text-md font-light text-macaron-text/80">待回复（0人）</h3>
-        </div>
-        <div class="flex flex-wrap gap-4" id="pending-bubbles">
-          <!-- 动态加载待回复问题 -->
-        </div>
-      </div>
-      <!-- 已闭环泡泡行 -->
-      <div class="p-4">
-        <div class="flex items-center gap-2 mb-3">
-          <span class="w-2 h-2 rounded-full bg-accent-green/50"></span>
-          <h3 class="text-md font-light text-macaron-text/80">已闭环（0人）</h3>
-        </div>
-        <div class="flex flex-wrap gap-4" id="closed-bubbles">
-          <!-- 动态加载已闭环问题 -->
+        <!-- 已自助解决泡泡行 -->
+        <div class="p-4">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="w-2 h-2 rounded-full bg-accent-green/50"></span>
+            <h3 class="text-md font-light text-macaron-text/80">已自助解决（0人）</h3>
+          </div>
+          <div class="flex flex-wrap gap-4" id="closed-bubbles">
+            <!-- 动态加载已自助解决问题 -->
+          </div>
         </div>
       </div>
     </div>
@@ -824,7 +826,7 @@
             loadTeacherData();
             const questionId = data.question_id;
             showFeedback('学生通过AI自行解决了问题，', 'success', false, '点击查看详情', () => {
-              // 打开已闭环详情
+              // 打开已自助解决详情
               const bubble = document.querySelector(`[data-type="closed"][data-id="${questionId}"]`);
               if (bubble) {
                 bubble.click();
@@ -2550,7 +2552,7 @@
         const pendingQuestions = await apiRequest('/questions?status=pending');
         updatePendingBubbles(pendingQuestions);
         
-        // 加载已闭环问题
+        // 加载已自助解决问题
         const closedQuestions = await apiRequest('/questions?status=closed');
         updateClosedBubbles(closedQuestions);
         
@@ -2617,7 +2619,7 @@
       bindTeacherBubbleEvents();
     }
     
-    // 更新已闭环泡泡
+    // 更新已自助解决泡泡
     function updateClosedBubbles(questions) {
       const container = document.getElementById('closed-bubbles');
       const title = container.parentElement.querySelector('h3');
@@ -2629,11 +2631,11 @@
       
       // 更新标题
       if (title) {
-        title.textContent = `已闭环（${questions.length}人）`;
+        title.textContent = `已自助解决（${questions.length}人）`;
       }
       
       if (questions.length === 0) {
-        container.innerHTML = '<p class="text-macaron-text/50 text-sm">暂无已闭环问题</p>';
+        container.innerHTML = '<p class="text-macaron-text/50 text-sm">暂无已自助解决问题</p>';
         return;
       }
       
@@ -2824,7 +2826,7 @@
         } else if (type === 'closed') {
             try {
               const question = await apiRequest(`/questions/${id}`);
-          detailHeaderTitle.textContent = '已闭环详情';
+          detailHeaderTitle.textContent = '详情';
 
               const aiReplyContent = question.ai_reply || '暂无AI预回答';
 
@@ -2843,7 +2845,7 @@
 
               detailActions.innerHTML = '';
             } catch (error) {
-              console.error('加载已闭环详情失败:', error);
+              console.error('加载详情失败:', error);
               showFeedback('加载详情失败: ' + error.message, 'warning');
             }
           }
@@ -3430,7 +3432,7 @@
       setTimeout(() => {
         document.getElementById('bubble-detail').classList.add('hidden');
         
-        // 如果是已闭环类型，关闭后移除对应的泡泡
+        // 如果是已自助解决类型，关闭后移除对应的泡泡
         if (currentDetailType === 'closed' && currentDetailId) {
           const bubble = document.querySelector(`[data-type="closed"][data-id="${currentDetailId}"]`);
           if (bubble) {
@@ -3440,7 +3442,7 @@
             const title = container?.parentElement?.querySelector('h3');
             if (title && container) {
               const remainingBubbles = container.querySelectorAll('.teacher-bubble').length;
-              title.textContent = `已闭环（${remainingBubbles}人）`;
+              title.textContent = `已自助解决（${remainingBubbles}人）`;
             }
           }
         }

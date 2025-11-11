@@ -857,16 +857,34 @@ def generate_weekly_summary():
     week_start = datetime.utcnow() - timedelta(days=7)
     questions = Question.query.filter(
         Question.created_at >= week_start
-    ).all()
+    ).order_by(Question.created_at.desc()).all()
     
-    # 转换为字典格式
+    # 转换为字典格式，包含问题、AI预回答、老师回复
     questions_data = []
     for q in questions:
-        q_dict = q.to_dict()
+        # 获取问题内容（解密）
+        decrypted_content = encryption.encryption_service.decrypt(q.content_encrypted) if q.content_encrypted else ''
+        
+        # 获取AI预回答
+        ai_reply = q.ai_reply or '暂无AI预回答'
+        
+        # 获取老师回复（所有回复）
+        teacher_replies = []
+        for reply in q.replies:
+            decrypted_reply = encryption.encryption_service.decrypt(reply.content_encrypted) if reply.content_encrypted else ''
+            if decrypted_reply:
+                teacher_replies.append(decrypted_reply)
+        
         questions_data.append({
-            'category_name': q_dict.get('category_name', '其他'),
-            'content': q_dict.get('content', '')
+            'category_name': q.category.name if q.category else '其他',
+            'content': decrypted_content,
+            'ai_reply': ai_reply,
+            'teacher_replies': teacher_replies
         })
+    
+    # 如果超过10条，只取前10条
+    if len(questions_data) > 10:
+        questions_data = questions_data[:10]
     
     # 调用AI服务生成总结报告
     result = ai_service.generate_weekly_summary_with_suggestions(questions_data)
