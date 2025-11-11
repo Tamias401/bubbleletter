@@ -51,9 +51,16 @@ CORS(app, resources={
 })
 
 # 添加CORS响应头处理（确保所有响应都包含CORS头）
+# 注意：file:// 协议本身不支持跨域请求，这是浏览器的安全限制
+# 必须使用HTTP服务器（如 python -m http.server）来访问前端文件
 @app.after_request
 def after_request(response):
-    response.headers.add('Access-Control-Allow-Origin', '*')
+    # 允许所有来源（包括 file:// 协议，虽然浏览器可能仍然阻止）
+    origin = request.headers.get('Origin')
+    if origin:
+        response.headers.add('Access-Control-Allow-Origin', origin)
+    else:
+        response.headers.add('Access-Control-Allow-Origin', '*')
     response.headers.add('Access-Control-Allow-Headers', 'Content-Type,Authorization')
     response.headers.add('Access-Control-Allow-Methods', 'GET,PUT,POST,DELETE,OPTIONS')
     response.headers.add('Access-Control-Allow-Credentials', 'true')
@@ -63,8 +70,12 @@ def after_request(response):
 @app.before_request
 def handle_preflight():
     if request.method == "OPTIONS":
+        origin = request.headers.get('Origin')
         response = jsonify({})
-        response.headers.add("Access-Control-Allow-Origin", "*")
+        if origin:
+            response.headers.add("Access-Control-Allow-Origin", origin)
+        else:
+            response.headers.add("Access-Control-Allow-Origin", "*")
         response.headers.add('Access-Control-Allow-Headers', "Content-Type,Authorization")
         response.headers.add('Access-Control-Allow-Methods', "GET,PUT,POST,DELETE,OPTIONS")
         return response
