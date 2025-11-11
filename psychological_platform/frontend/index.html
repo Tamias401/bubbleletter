@@ -3722,6 +3722,15 @@
           return;
         }
 
+        // 应用本地隐藏过滤
+        const hiddenIds = new Set(loadHiddenIds(STUDENT_HIDDEN_APPOINTMENTS_KEY));
+        const visibleAppointments = appointments.filter(apt => !hiddenIds.has(String(apt.id)));
+        
+        if (visibleAppointments.length === 0) {
+          container.innerHTML = '<p class="text-center text-macaron-text/50 text-sm py-8">暂无预约记录</p>';
+          return;
+        }
+
         // 先加载所有关联问题的信息
         const questionPromises = visibleAppointments
           .filter(apt => apt.question_id)
