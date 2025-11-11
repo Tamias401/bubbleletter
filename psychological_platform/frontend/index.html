@@ -185,6 +185,10 @@
         <i class="fa fa-comment mb-1" style="color: #F3B59B;"></i>
         <span class="text-xs" style="color: #F3B59B;">回复管理</span>
       </button>
+      <button id="student-settings-btn" class="w-16 h-16 rounded-full bg-macaron-purple/20 flex flex-col items-center justify-center transition-all duration-500 hover:scale-110 hover:bg-macaron-purple/30 relative">
+        <i class="fa fa-cog mb-1" style="color: #B19CD9;"></i>
+        <span class="text-xs" style="color: #B19CD9;">设置</span>
+      </button>
     </div>
   </div>
 
@@ -419,6 +423,10 @@
         <i class="fa fa-history mb-1" style="color: #F3B59B;"></i>
         <span class="text-xs" style="color: #F3B59B;">回复管理</span>
       </button>
+      <button id="teacher-settings-btn" class="w-16 h-16 rounded-full bg-macaron-purple/20 flex flex-col items-center justify-center transition-all duration-500 hover:scale-110 hover:bg-macaron-purple/30 relative">
+        <i class="fa fa-cog mb-1" style="color: #B19CD9;"></i>
+        <span class="text-xs" style="color: #B19CD9;">设置</span>
+      </button>
     </div>
   </div>
 
@@ -552,6 +560,154 @@
         <!-- 列表视图 -->
         <div id="appointment-list-view" class="w-full hidden space-y-4">
           <!-- 列表将动态生成 -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 学生端 - 设置窗口 -->
+  <div id="student-settings-page" class="hidden fixed inset-0 bg-macaron-white/90 backdrop-blur-sm flex items-center justify-center z-50 transition-all duration-700">
+    <div class="w-[90%] max-w-2xl h-[70%] max-h-[600px] rounded-3xl envelope-shadow flex flex-col overflow-hidden transition-all duration-500 bg-white/80">
+      <div class="px-6 py-4 flex justify-between items-center bg-macaron-purple/30">
+        <h3 class="text-xl font-light" style="color: #98437F;">设置</h3>
+        <button id="close-student-settings" class="w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 hover:bg-white/50">
+          <i class="fa fa-times"></i>
+        </button>
+      </div>
+      <div class="flex-1 px-6 py-4 overflow-auto">
+        <!-- 头像和账号信息 -->
+        <div class="mb-6 p-4 rounded-xl bg-white/60 bubble-shadow">
+          <div class="flex items-center gap-4 mb-4">
+            <div class="w-16 h-16 rounded-full bg-macaron-purple/30 flex items-center justify-center">
+              <i class="fa fa-user text-2xl" style="color: #98437F;"></i>
+            </div>
+            <div class="flex-1">
+              <p class="text-lg font-medium text-macaron-text/80 mb-1">学生账号</p>
+              <p class="text-sm text-macaron-text/60">student@example.com</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 设置选项 -->
+        <div class="space-y-3">
+          <!-- 清理缓存 -->
+          <button id="student-clear-cache-btn" class="w-full p-4 rounded-xl bg-white/60 bubble-shadow hover:bg-white/80 transition-all duration-300 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <i class="fa fa-trash-o text-lg" style="color: #98437F;"></i>
+              <span class="text-macaron-text/80">清理缓存</span>
+            </div>
+            <i class="fa fa-chevron-right text-macaron-text/40"></i>
+          </button>
+
+          <!-- 通知设置 -->
+          <button class="w-full p-4 rounded-xl bg-white/60 bubble-shadow hover:bg-white/80 transition-all duration-300 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <i class="fa fa-bell-o text-lg" style="color: #98437F;"></i>
+              <span class="text-macaron-text/80">通知设置</span>
+            </div>
+            <i class="fa fa-chevron-right text-macaron-text/40"></i>
+          </button>
+
+          <!-- 隐私设置 -->
+          <button class="w-full p-4 rounded-xl bg-white/60 bubble-shadow hover:bg-white/80 transition-all duration-300 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <i class="fa fa-lock text-lg" style="color: #98437F;"></i>
+              <span class="text-macaron-text/80">隐私设置</span>
+            </div>
+            <i class="fa fa-chevron-right text-macaron-text/40"></i>
+          </button>
+
+          <!-- 关于 -->
+          <button class="w-full p-4 rounded-xl bg-white/60 bubble-shadow hover:bg-white/80 transition-all duration-300 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <i class="fa fa-info-circle text-lg" style="color: #98437F;"></i>
+              <span class="text-macaron-text/80">关于泡泡日记</span>
+            </div>
+            <i class="fa fa-chevron-right text-macaron-text/40"></i>
+          </button>
+
+          <!-- 退出登录 -->
+          <button id="student-logout-btn" class="w-full p-4 rounded-xl bg-red-50/60 bubble-shadow hover:bg-red-50/80 transition-all duration-300 flex items-center justify-between mt-6">
+            <div class="flex items-center gap-3">
+              <i class="fa fa-sign-out text-lg" style="color: #F29C9C;"></i>
+              <span class="text-macaron-text/80">退出登录</span>
+            </div>
+            <i class="fa fa-chevron-right text-macaron-text/40"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 教师端 - 设置窗口 -->
+  <div id="teacher-settings-page" class="hidden fixed inset-0 bg-macaron-white/90 backdrop-blur-sm flex items-center justify-center z-50 transition-all duration-700">
+    <div class="w-[90%] max-w-2xl h-[70%] max-h-[600px] rounded-3xl envelope-shadow flex flex-col overflow-hidden transition-all duration-500 bg-white/80">
+      <div class="px-6 py-4 flex justify-between items-center bg-macaron-purple/30">
+        <h3 class="text-xl font-light" style="color: #98437F;">设置</h3>
+        <button id="close-teacher-settings" class="w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 hover:bg-white/50">
+          <i class="fa fa-times"></i>
+        </button>
+      </div>
+      <div class="flex-1 px-6 py-4 overflow-auto">
+        <!-- 头像和账号信息 -->
+        <div class="mb-6 p-4 rounded-xl bg-white/60 bubble-shadow">
+          <div class="flex items-center gap-4 mb-4">
+            <div class="w-16 h-16 rounded-full bg-macaron-purple/30 flex items-center justify-center">
+              <i class="fa fa-user text-2xl" style="color: #98437F;"></i>
+            </div>
+            <div class="flex-1">
+              <p class="text-lg font-medium text-macaron-text/80 mb-1">教师账号</p>
+              <p class="text-sm text-macaron-text/60">teacher@example.com</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 设置选项 -->
+        <div class="space-y-3">
+          <!-- 清理缓存 -->
+          <button id="teacher-clear-cache-btn" class="w-full p-4 rounded-xl bg-white/60 bubble-shadow hover:bg-white/80 transition-all duration-300 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <i class="fa fa-trash-o text-lg" style="color: #98437F;"></i>
+              <span class="text-macaron-text/80">清理缓存</span>
+            </div>
+            <i class="fa fa-chevron-right text-macaron-text/40"></i>
+          </button>
+
+          <!-- 通知设置 -->
+          <button class="w-full p-4 rounded-xl bg-white/60 bubble-shadow hover:bg-white/80 transition-all duration-300 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <i class="fa fa-bell-o text-lg" style="color: #98437F;"></i>
+              <span class="text-macaron-text/80">通知设置</span>
+            </div>
+            <i class="fa fa-chevron-right text-macaron-text/40"></i>
+          </button>
+
+          <!-- 隐私设置 -->
+          <button class="w-full p-4 rounded-xl bg-white/60 bubble-shadow hover:bg-white/80 transition-all duration-300 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <i class="fa fa-lock text-lg" style="color: #98437F;"></i>
+              <span class="text-macaron-text/80">隐私设置</span>
+            </div>
+            <i class="fa fa-chevron-right text-macaron-text/40"></i>
+          </button>
+
+          <!-- 关于 -->
+          <button class="w-full p-4 rounded-xl bg-white/60 bubble-shadow hover:bg-white/80 transition-all duration-300 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <i class="fa fa-info-circle text-lg" style="color: #98437F;"></i>
+              <span class="text-macaron-text/80">关于泡泡日记</span>
+            </div>
+            <i class="fa fa-chevron-right text-macaron-text/40"></i>
+          </button>
+
+          <!-- 退出登录 -->
+          <button id="teacher-logout-btn" class="w-full p-4 rounded-xl bg-red-50/60 bubble-shadow hover:bg-red-50/80 transition-all duration-300 flex items-center justify-between mt-6">
+            <div class="flex items-center gap-3">
+              <i class="fa fa-sign-out text-lg" style="color: #F29C9C;"></i>
+              <span class="text-macaron-text/80">退出登录</span>
+            </div>
+            <i class="fa fa-chevron-right text-macaron-text/40"></i>
+          </button>
         </div>
       </div>
     </div>
@@ -2446,6 +2602,47 @@
       }, 500);
     });
 
+    // 教师端 - 设置按钮
+    document.getElementById('teacher-settings-btn')?.addEventListener('click', () => {
+      document.getElementById('teacher-settings-page').classList.remove('hidden');
+      setTimeout(() => {
+        document.getElementById('teacher-settings-page').classList.add('opacity-100');
+      }, 100);
+    });
+
+    // 关闭教师端设置窗口
+    document.getElementById('close-teacher-settings')?.addEventListener('click', () => {
+      document.getElementById('teacher-settings-page').classList.add('opacity-0');
+      setTimeout(() => {
+        document.getElementById('teacher-settings-page').classList.add('hidden');
+      }, 500);
+    });
+
+    // 教师端 - 清理缓存
+    document.getElementById('teacher-clear-cache-btn')?.addEventListener('click', () => {
+      showFeedback('已经清理！', 'success');
+    });
+
+    // 教师端 - 退出登录
+    document.getElementById('teacher-logout-btn')?.addEventListener('click', () => {
+      // 清除token
+      localStorage.removeItem('token');
+      currentToken = null;
+      // 关闭WebSocket连接
+      if (socket) {
+        socket.disconnect();
+        socket = null;
+      }
+      // 隐藏教师端页面和设置窗口
+      document.getElementById('teacher-page').classList.add('hidden');
+      document.getElementById('teacher-settings-page').classList.add('hidden');
+      // 显示入口页面
+      document.getElementById('entry-page').classList.remove('hidden');
+      setTimeout(() => {
+        document.getElementById('entry-page').classList.add('opacity-100');
+      }, 100);
+    });
+
     // 存储Chart实例
     let top3Chart = null;
     let countChart = null;
@@ -3488,10 +3685,11 @@
           `;
         }).join('');
         
-        // 绑定删除按钮事件
+        // 先绑定删除按钮事件（必须在详情查看事件之前绑定，确保优先处理）
         container.querySelectorAll('.teacher-delete-appointment-btn').forEach(btn => {
           btn.addEventListener('click', (e) => {
             e.stopPropagation();
+            e.preventDefault();
             const aptId = btn.dataset.aptId;
             addHiddenId(TEACHER_HIDDEN_APPOINTMENTS_KEY, aptId);
             const card = btn.closest('[data-apt-id]');
@@ -3503,14 +3701,16 @@
               container.innerHTML = '<p class="text-center text-macaron-text/50 text-sm py-8">暂无预约记录</p>';
             }
             showFeedback('已删除至回收站', 'success');
-          });
+            return false; // 确保阻止事件继续传播
+          }, true); // 使用捕获阶段，确保优先处理
         });
         
-        // 绑定点击事件
+        // 绑定点击事件查看详情（在删除按钮之后绑定）
         container.querySelectorAll('.appointment-list-item').forEach(item => {
           item.addEventListener('click', async (e) => {
-            // 如果点击的是删除按钮，不触发详情查看
+            // 如果点击的是删除按钮或其子元素，不触发详情查看
             if (e.target.closest('.teacher-delete-appointment-btn')) {
+              e.stopPropagation();
               return;
             }
             const aptId = item.dataset.aptId;
@@ -3711,6 +3911,47 @@
       }, 500);
     });
 
+    // 学生端 - 设置按钮
+    document.getElementById('student-settings-btn').addEventListener('click', () => {
+      document.getElementById('student-settings-page').classList.remove('hidden');
+      setTimeout(() => {
+        document.getElementById('student-settings-page').classList.add('opacity-100');
+      }, 100);
+    });
+
+    // 关闭学生端设置窗口
+    document.getElementById('close-student-settings').addEventListener('click', () => {
+      document.getElementById('student-settings-page').classList.add('opacity-0');
+      setTimeout(() => {
+        document.getElementById('student-settings-page').classList.add('hidden');
+      }, 500);
+    });
+
+    // 学生端 - 清理缓存
+    document.getElementById('student-clear-cache-btn').addEventListener('click', () => {
+      showFeedback('已经清理！', 'success');
+    });
+
+    // 学生端 - 退出登录
+    document.getElementById('student-logout-btn').addEventListener('click', () => {
+      // 清除token
+      localStorage.removeItem('token');
+      currentToken = null;
+      // 关闭WebSocket连接
+      if (socket) {
+        socket.disconnect();
+        socket = null;
+      }
+      // 隐藏学生端页面和设置窗口
+      document.getElementById('student-page').classList.add('hidden');
+      document.getElementById('student-settings-page').classList.add('hidden');
+      // 显示入口页面
+      document.getElementById('entry-page').classList.remove('hidden');
+      setTimeout(() => {
+        document.getElementById('entry-page').classList.add('opacity-100');
+      }, 100);
+    });
+
     // 加载学生预约列表
     async function loadStudentAppointments() {
       try {
@@ -3805,10 +4046,11 @@
           `;
         }).join('');
 
-        // 绑定删除按钮事件
+        // 先绑定删除按钮事件（必须在详情查看事件之前绑定，确保优先处理）
         container.querySelectorAll('.student-delete-appointment-btn').forEach(btn => {
           btn.addEventListener('click', (e) => {
             e.stopPropagation();
+            e.preventDefault();
             const aptId = btn.dataset.aptId;
             addHiddenId(STUDENT_HIDDEN_APPOINTMENTS_KEY, aptId);
             const card = btn.closest('[data-apt-id]');
@@ -3820,14 +4062,16 @@
               container.innerHTML = '<p class="text-center text-macaron-text/50 text-sm py-8">暂无预约记录</p>';
             }
             showFeedback('已删除至回收站', 'success');
-          });
+            return false; // 确保阻止事件继续传播
+          }, true); // 使用捕获阶段，确保优先处理
         });
 
-        // 绑定点击事件查看详情
+        // 绑定点击事件查看详情（在删除按钮之后绑定）
         container.querySelectorAll('[data-apt-id]').forEach(item => {
           item.addEventListener('click', async (e) => {
-            // 如果点击的是删除按钮，不触发详情查看
+            // 如果点击的是删除按钮或其子元素，不触发详情查看
             if (e.target.closest('.student-delete-appointment-btn')) {
+              e.stopPropagation();
               return;
             }
             const aptId = item.dataset.aptId;
@@ -3935,7 +4179,6 @@
                   </div>
                 </div>
                 <div class="flex items-center gap-2">
-                  <span class="px-2 py-1 rounded-full text-xs bg-accent-${categoryColor}/20 text-accent-${categoryColor}/80">${statusText}</span>
                   ${statusIcon}
                   <button class="student-delete-reply-btn ml-2 px-2 py-1 rounded-full text-xs bg-gray-100 text-macaron-text/60 hover:bg-red-100 hover:text-red-500 transition-all" data-id="${question.id}">
                     <i class="fa fa-trash-o"></i>
@@ -3997,7 +4240,7 @@
                 <p class="text-sm font-medium text-macaron-text/80 mb-1">问题类型</p>
                 <p class="text-sm text-macaron-text/70">${question.category_name || '未知'}</p>
               </div>
-              <span class="px-3 py-1 rounded-full text-xs bg-accent-${categoryColor}/20" style="color: ${getMacaronTextColor(categoryColor)};">${statusText}</span>
+              <span class="px-3 py-1 rounded-full text-xs ${hasTeacherReply ? 'bg-accent-green/20' : 'bg-accent-red/20'}" style="color: ${hasTeacherReply ? '#00B359' : '#F29C9C'};">${statusText}</span>
             </div>
             <div class="p-3 rounded-xl bg-white/60">
               <p class="text-sm font-medium text-macaron-text/80 mb-2">你的倾诉内容</p>
