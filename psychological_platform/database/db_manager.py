@@ -481,6 +481,134 @@ def get_options(table_name):
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
+@app.route('/api/<table_name>/batch', methods=['POST'])
+def batch_delete(table_name):
+    """批量删除数据项"""
+    try:
+        with app.app_context():
+            data = request.get_json()
+            ids = data.get('ids', [])
+            
+            if not ids or not isinstance(ids, list):
+                return jsonify({'success': False, 'error': '请提供要删除的ID列表'}), 400
+            
+            deleted_count = 0
+            
+            if table_name == 'users':
+                deleted_count = User.query.filter(User.id.in_(ids)).delete(synchronize_session=False)
+            elif table_name == 'categories':
+                deleted_count = Category.query.filter(Category.id.in_(ids)).delete(synchronize_session=False)
+            elif table_name == 'questions':
+                deleted_count = Question.query.filter(Question.id.in_(ids)).delete(synchronize_session=False)
+            elif table_name == 'replies':
+                deleted_count = Reply.query.filter(Reply.id.in_(ids)).delete(synchronize_session=False)
+            elif table_name == 'appointments':
+                deleted_count = Appointment.query.filter(Appointment.id.in_(ids)).delete(synchronize_session=False)
+            else:
+                return jsonify({'success': False, 'error': f'未知的表名: {table_name}'}), 400
+            
+            db.session.commit()
+            return jsonify({'success': True, 'message': f'成功删除 {deleted_count} 条记录'})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/<table_name>/clear', methods=['POST'])
+def clear_table(table_name):
+    """一键清除表的所有数据"""
+    try:
+        with app.app_context():
+            # 确认参数
+            data = request.get_json()
+            confirm = data.get('confirm', False)
+            
+            if not confirm:
+                return jsonify({'success': False, 'error': '需要确认参数'}), 400
+            
+            deleted_count = 0
+            
+            if table_name == 'users':
+                deleted_count = User.query.delete()
+            elif table_name == 'categories':
+                deleted_count = Category.query.delete()
+            elif table_name == 'questions':
+                deleted_count = Question.query.delete()
+            elif table_name == 'replies':
+                deleted_count = Reply.query.delete()
+            elif table_name == 'appointments':
+                deleted_count = Appointment.query.delete()
+            else:
+                return jsonify({'success': False, 'error': f'未知的表名: {table_name}'}), 400
+            
+            db.session.commit()
+            return jsonify({'success': True, 'message': f'成功清除 {deleted_count} 条记录'})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/<table_name>/batch-update', methods=['POST'])
+def batch_update(table_name):
+    """批量更新数据项"""
+    try:
+        with app.app_context():
+            data = request.get_json()
+            ids = data.get('ids', [])
+            update_data = data.get('data', {})
+            
+            if not ids or not isinstance(ids, list):
+                return jsonify({'success': False, 'error': '请提供要更新的ID列表'}), 400
+            
+            if not update_data:
+                return jsonify({'success': False, 'error': '请提供要更新的数据'}), 400
+            
+            updated_count = 0
+            
+            if table_name == 'users':
+                items = User.query.filter(User.id.in_(ids)).all()
+                for item in items:
+                    if 'role' in update_data:
+                        item.role = update_data['role']
+                    if 'real_name' in update_data:
+                        item.real_name = update_data['real_name']
+                    if 'email' in update_data:
+                        item.email = update_data['email']
+                updated_count = len(items)
+                
+            elif table_name == 'categories':
+                items = Category.query.filter(Category.id.in_(ids)).all()
+                for item in items:
+                    if 'description' in update_data:
+                        item.description = update_data['description']
+                updated_count = len(items)
+                
+            elif table_name == 'questions':
+                items = Question.query.filter(Question.id.in_(ids)).all()
+                for item in items:
+                    if 'status' in update_data:
+                        item.status = update_data['status']
+                    if 'forwarded_to_teacher' in update_data:
+                        item.forwarded_to_teacher = update_data['forwarded_to_teacher']
+                updated_count = len(items)
+                
+            elif table_name == 'appointments':
+                items = Appointment.query.filter(Appointment.id.in_(ids)).all()
+                for item in items:
+                    if 'status' in update_data:
+                        item.status = update_data['status']
+                updated_count = len(items)
+                
+            else:
+                return jsonify({'success': False, 'error': f'未知的表名或该表不支持批量更新: {table_name}'}), 400
+            
+            db.session.commit()
+            return jsonify({'success': True, 'message': f'成功更新 {updated_count} 条记录'})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
 if __name__ == '__main__':
     with app.app_context():
         db.create_all()

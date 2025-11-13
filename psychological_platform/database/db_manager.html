@@ -378,6 +378,53 @@
             text-overflow: ellipsis;
             white-space: nowrap;
         }
+
+        .batch-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 15px;
+            background: rgba(129, 212, 250, 0.1);
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+
+        .batch-info {
+            color: #666666;
+            font-size: 14px;
+        }
+
+        .checkbox {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+            accent-color: #4FB3F7;
+        }
+
+        .batch-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-warning {
+            background: rgba(255, 224, 130, 0.3);
+            color: #F3B59B;
+        }
+
+        .btn-warning:hover {
+            background: rgba(255, 224, 130, 0.4);
+            transform: scale(1.05);
+        }
+
+        .clear-all-btn {
+            background: rgba(248, 187, 208, 0.3);
+            color: #F29C9C;
+        }
+
+        .clear-all-btn:hover {
+            background: rgba(248, 187, 208, 0.4);
+            transform: scale(1.05);
+        }
     </style>
 </head>
 <body>
@@ -423,6 +470,17 @@
                 <input type="text" class="search-box" id="searchInput" placeholder="搜索..." onkeyup="handleSearch()">
                 <button class="btn btn-primary" onclick="showAddModal()">+ 添加</button>
                 <button class="btn btn-success" onclick="refreshData()">🔄 刷新</button>
+                <button class="btn clear-all-btn" onclick="showClearAllModal()">🗑️ 一键清除</button>
+            </div>
+
+            <div id="batchToolbar" class="batch-toolbar" style="display: none;">
+                <input type="checkbox" class="checkbox" id="selectAll" onchange="toggleSelectAll()">
+                <span class="batch-info" id="selectedCount">已选择 0 项</span>
+                <div class="batch-actions">
+                    <button class="btn btn-warning btn-sm" onclick="showBatchUpdateModal()">批量更新</button>
+                    <button class="btn btn-danger btn-sm" onclick="batchDelete()">批量删除</button>
+                    <button class="btn btn-sm" onclick="clearSelection()" style="background: rgba(0,0,0,0.05); color: #666666;">取消选择</button>
+                </div>
             </div>
 
             <div id="message"></div>
@@ -449,6 +507,7 @@
         let currentPage = 1;
         let currentData = [];
         let searchTimeout = null;
+        let selectedIds = new Set();  // 选中的ID集合
 
         // 页面加载时初始化
         window.onload = function() {
@@ -473,10 +532,24 @@
             }
         }
 
+        // 清除选择（提前定义，供switchTable使用）
+        function clearSelection() {
+            if (typeof selectedIds !== 'undefined') {
+                selectedIds.clear();
+            }
+            document.querySelectorAll('.row-checkbox').forEach(cb => cb.checked = false);
+            const selectAll = document.getElementById('selectAll');
+            const selectAllHeader = document.getElementById('selectAllHeader');
+            if (selectAll) selectAll.checked = false;
+            if (selectAllHeader) selectAllHeader.checked = false;
+            updateBatchToolbar();
+        }
+
         // 切换表
         function switchTable(tableName) {
             currentTable = tableName;
             currentPage = 1;
+            clearSelection();  // 清除选择
             document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
             event.target.classList.add('active');
             document.getElementById('searchInput').value = '';
@@ -511,6 +584,9 @@
 
             let html = '<div class="table-container"><table><thead><tr>';
             
+            // 添加选择列
+            html += '<th><input type="checkbox" class="checkbox" id="selectAllHeader" onchange="toggleSelectAll()"></th>';
+            
             // 根据表名生成表头
             const headers = getTableHeaders(currentTable);
             headers.forEach(h => {
@@ -520,7 +596,9 @@
 
             // 生成数据行
             data.forEach(item => {
-                html += '<tr>';
+                const isSelected = selectedIds.has(item.id);
+                html += `<tr ${isSelected ? 'style="background: rgba(129, 212, 250, 0.1);"' : ''}>`;
+                html += `<td><input type="checkbox" class="checkbox row-checkbox" value="${item.id}" onchange="toggleRowSelection(${item.id})" ${isSelected ? 'checked' : ''}></td>`;
                 headers.forEach(h => {
                     let value = item[h.key];
                     if (value === null || value === undefined) value = '-';
@@ -906,6 +984,270 @@
                 closeModal();
             }
         });
+
+        // ==================== 批量操作功能 ====================
+
+        // 切换行选择
+        function toggleRowSelection(id) {
+            if (selectedIds.has(id)) {
+                selectedIds.delete(id);
+            } else {
+                selectedIds.add(id);
+            }
+            updateBatchToolbar();
+        }
+
+        // 全选/取消全选
+        function toggleSelectAll() {
+            const selectAll = document.getElementById('selectAll') || document.getElementById('selectAllHeader');
+            const isChecked = selectAll.checked;
+            const checkboxes = document.querySelectorAll('.row-checkbox');
+            
+            checkboxes.forEach(cb => {
+                cb.checked = isChecked;
+                const id = parseInt(cb.value);
+                if (isChecked) {
+                    selectedIds.add(id);
+                } else {
+                    selectedIds.delete(id);
+                }
+            });
+            
+            updateBatchToolbar();
+        }
+
+        // 更新批量操作工具栏
+        function updateBatchToolbar() {
+            if (typeof selectedIds === 'undefined') return;
+            
+            const toolbar = document.getElementById('batchToolbar');
+            const countEl = document.getElementById('selectedCount');
+            const count = selectedIds.size;
+            
+            if (count > 0 && toolbar && countEl) {
+                toolbar.style.display = 'flex';
+                countEl.textContent = `已选择 ${count} 项`;
+            } else if (toolbar) {
+                toolbar.style.display = 'none';
+            }
+            
+            // 同步全选复选框状态
+            const selectAll = document.getElementById('selectAll');
+            const selectAllHeader = document.getElementById('selectAllHeader');
+            const checkboxes = document.querySelectorAll('.row-checkbox');
+            const allChecked = checkboxes.length > 0 && checkboxes.length === document.querySelectorAll('.row-checkbox:checked').length;
+            
+            if (selectAll) selectAll.checked = allChecked;
+            if (selectAllHeader) selectAllHeader.checked = allChecked;
+        }
+
+
+        // 批量删除
+        async function batchDelete() {
+            const ids = Array.from(selectedIds);
+            if (ids.length === 0) {
+                showMessage('请先选择要删除的记录', 'error');
+                return;
+            }
+            
+            if (!confirm(`确定要删除选中的 ${ids.length} 条记录吗？此操作不可恢复！`)) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}/${currentTable}/batch`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ids: ids})
+                });
+                
+                const result = await response.json();
+                if (result.success) {
+                    showMessage(result.message, 'success');
+                    clearSelection();
+                    refreshData();
+                } else {
+                    showMessage('批量删除失败: ' + result.error, 'error');
+                }
+            } catch (error) {
+                showMessage('批量删除失败: ' + error.message, 'error');
+            }
+        }
+
+        // 显示批量更新模态框
+        async function showBatchUpdateModal() {
+            const ids = Array.from(selectedIds);
+            if (ids.length === 0) {
+                showMessage('请先选择要更新的记录', 'error');
+                return;
+            }
+            
+            document.getElementById('modalTitle').textContent = `批量更新${getTableName(currentTable)} (${ids.length}条)`;
+            
+            let form = `<form id="batchUpdateForm" onsubmit="batchUpdate(event)">`;
+            
+            if (currentTable === 'users') {
+                form += `
+                    <div class="form-group">
+                        <label>角色</label>
+                        <select name="role">
+                            <option value="">不修改</option>
+                            <option value="student">学生</option>
+                            <option value="teacher">教师</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>真实姓名</label>
+                        <input type="text" name="real_name" placeholder="留空则不修改">
+                    </div>
+                    <div class="form-group">
+                        <label>邮箱</label>
+                        <input type="email" name="email" placeholder="留空则不修改">
+                    </div>
+                `;
+            } else if (currentTable === 'questions') {
+                form += `
+                    <div class="form-group">
+                        <label>状态</label>
+                        <select name="status">
+                            <option value="">不修改</option>
+                            <option value="pending">待处理</option>
+                            <option value="answered">已回复</option>
+                            <option value="closed">已关闭</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>已转发给教师</label>
+                        <select name="forwarded_to_teacher">
+                            <option value="">不修改</option>
+                            <option value="false">否</option>
+                            <option value="true">是</option>
+                        </select>
+                    </div>
+                `;
+            } else if (currentTable === 'appointments') {
+                form += `
+                    <div class="form-group">
+                        <label>状态</label>
+                        <select name="status">
+                            <option value="">不修改</option>
+                            <option value="pending">待确认</option>
+                            <option value="confirmed">已确认</option>
+                            <option value="cancelled">已取消</option>
+                            <option value="completed">已完成</option>
+                        </select>
+                    </div>
+                `;
+            } else if (currentTable === 'categories') {
+                form += `
+                    <div class="form-group">
+                        <label>描述</label>
+                        <textarea name="description" placeholder="留空则不修改"></textarea>
+                    </div>
+                `;
+            } else {
+                form += '<p>该表暂不支持批量更新</p>';
+            }
+            
+            form += `
+                <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px;">
+                    <button type="button" class="btn" onclick="closeModal()">取消</button>
+                    <button type="submit" class="btn btn-primary">确认更新</button>
+                </div>
+            </form>`;
+            
+            document.getElementById('modalBody').innerHTML = form;
+            document.getElementById('modal').classList.add('active');
+        }
+
+        // 批量更新
+        async function batchUpdate(event) {
+            event.preventDefault();
+            const form = event.target;
+            const formData = new FormData(form);
+            const updateData = {};
+            
+            for (let [key, value] of formData.entries()) {
+                if (value && value !== '') {
+                    if (value === 'true') updateData[key] = true;
+                    else if (value === 'false') updateData[key] = false;
+                    else updateData[key] = value;
+                }
+            }
+            
+            if (Object.keys(updateData).length === 0) {
+                showMessage('请至少填写一个要更新的字段', 'error');
+                return;
+            }
+            
+            const ids = Array.from(selectedIds);
+            
+            try {
+                const response = await fetch(`${API_BASE}/${currentTable}/batch-update`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ids: ids, data: updateData})
+                });
+                
+                const result = await response.json();
+                if (result.success) {
+                    showMessage(result.message, 'success');
+                    closeModal();
+                    clearSelection();
+                    refreshData();
+                } else {
+                    showMessage('批量更新失败: ' + result.error, 'error');
+                }
+            } catch (error) {
+                showMessage('批量更新失败: ' + error.message, 'error');
+            }
+        }
+
+        // 显示一键清除模态框
+        function showClearAllModal() {
+            document.getElementById('modalTitle').textContent = `一键清除${getTableName(currentTable)}`;
+            document.getElementById('modalBody').innerHTML = `
+                <div style="text-align: center; padding: 20px;">
+                    <p style="font-size: 18px; color: #F29C9C; margin-bottom: 20px;">⚠️ 警告</p>
+                    <p style="margin-bottom: 20px;">此操作将<strong style="color: #F29C9C;">永久删除</strong>该表的所有数据！</p>
+                    <p style="margin-bottom: 30px; color: #666666;">此操作<strong>不可恢复</strong>，请谨慎操作！</p>
+                    <div style="display: flex; gap: 10px; justify-content: center;">
+                        <button type="button" class="btn" onclick="closeModal()" style="background: rgba(0,0,0,0.05); color: #666666;">取消</button>
+                        <button type="button" class="btn clear-all-btn" onclick="confirmClearAll()">确认清除</button>
+                    </div>
+                </div>
+            `;
+            document.getElementById('modal').classList.add('active');
+        }
+
+        // 确认一键清除
+        async function confirmClearAll() {
+            if (!confirm('最后确认：确定要清除该表的所有数据吗？此操作不可恢复！')) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}/${currentTable}/clear`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({confirm: true})
+                });
+                
+                const result = await response.json();
+                if (result.success) {
+                    showMessage(result.message, 'success');
+                    closeModal();
+                    clearSelection();
+                    refreshData();
+                    loadStats();
+                } else {
+                    showMessage('清除失败: ' + result.error, 'error');
+                }
+            } catch (error) {
+                showMessage('清除失败: ' + error.message, 'error');
+            }
+        }
+
     </script>
 </body>
 </html>
