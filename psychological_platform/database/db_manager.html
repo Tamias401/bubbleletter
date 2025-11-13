@@ -474,7 +474,7 @@
             </div>
 
             <div id="batchToolbar" class="batch-toolbar" style="display: none;">
-                <input type="checkbox" class="checkbox" id="selectAll" onchange="toggleSelectAll()">
+                <input type="checkbox" class="checkbox" id="selectAll" onchange="toggleSelectAll(event)">
                 <span class="batch-info" id="selectedCount">已选择 0 项</span>
                 <div class="batch-actions">
                     <button class="btn btn-warning btn-sm" onclick="showBatchUpdateModal()">批量更新</button>
@@ -585,7 +585,7 @@
             let html = '<div class="table-container"><table><thead><tr>';
             
             // 添加选择列
-            html += '<th><input type="checkbox" class="checkbox" id="selectAllHeader" onchange="toggleSelectAll()"></th>';
+            html += '<th><input type="checkbox" class="checkbox" id="selectAllHeader" onchange="toggleSelectAll(event)"></th>';
             
             // 根据表名生成表头
             const headers = getTableHeaders(currentTable);
@@ -998,11 +998,21 @@
         }
 
         // 全选/取消全选
-        function toggleSelectAll() {
-            const selectAll = document.getElementById('selectAll') || document.getElementById('selectAllHeader');
-            const isChecked = selectAll.checked;
+        function toggleSelectAll(event) {
+            // 获取触发事件的复选框
+            let checkbox;
+            if (event && event.target) {
+                checkbox = event.target;
+            } else {
+                checkbox = document.getElementById('selectAllHeader') || document.getElementById('selectAll');
+            }
+            
+            if (!checkbox) return;
+            
+            const isChecked = checkbox.checked;
             const checkboxes = document.querySelectorAll('.row-checkbox');
             
+            // 更新所有行的复选框
             checkboxes.forEach(cb => {
                 cb.checked = isChecked;
                 const id = parseInt(cb.value);
@@ -1012,6 +1022,16 @@
                     selectedIds.delete(id);
                 }
             });
+            
+            // 同步另一个全选复选框
+            const selectAll = document.getElementById('selectAll');
+            const selectAllHeader = document.getElementById('selectAllHeader');
+            if (selectAll && selectAll !== checkbox) {
+                selectAll.checked = isChecked;
+            }
+            if (selectAllHeader && selectAllHeader !== checkbox) {
+                selectAllHeader.checked = isChecked;
+            }
             
             updateBatchToolbar();
         }
