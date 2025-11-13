@@ -116,8 +116,8 @@
     @media (max-width: 640px) {
       #bubble-container .bubble {
         /* 使用更安全的定位，避免超出屏幕 */
-        max-width: 25vw;
-        max-height: 25vw;
+        max-width: 28vw;
+        max-height: 28vw;
       }
       
       /* 调整部分泡泡位置，避免重叠 */
@@ -140,8 +140,8 @@
     /* 超小屏幕进一步优化 */
     @media (max-width: 480px) {
       #bubble-container .bubble {
-        max-width: 22vw;
-        max-height: 22vw;
+        max-width: 25vw;
+        max-height: 25vw;
       }
       
       #bubble-container .bubble[data-emotion="学业压力"] {
@@ -209,37 +209,37 @@
     <!-- 泡泡容器 -->
     <div id="bubble-container" class="absolute inset-0 overflow-visible">
       <!-- 学业压力 - 淡蓝 -->
-      <div class="bubble absolute rounded-full bg-accent-blue/20 bubble-shadow cursor-pointer transition-all duration-500 hover:scale-110 hover:bg-accent-blue/30 animate-float-slow aspect-square" style="top: 20%; left: 15%; width: clamp(80px, 12vw, 192px); min-width: 80px;" data-emotion="学业压力" data-color="blue">
+      <div class="bubble absolute rounded-full bg-accent-blue/20 bubble-shadow cursor-pointer transition-all duration-500 hover:scale-110 hover:bg-accent-blue/30 animate-float-slow aspect-square" style="top: 20%; left: 15%; width: clamp(80px, 16vw, 192px); min-width: 80px;" data-emotion="学业压力" data-color="blue">
         <div class="w-full h-full flex items-center justify-center">
           <span class="font-light text-xs sm:text-sm md:text-base" style="color: #4FB3F7;">学业压力</span>
         </div>
       </div>
       <!-- 人际矛盾 - 浅黄 -->
-      <div class="bubble absolute rounded-full bg-accent-yellow/20 bubble-shadow cursor-pointer transition-all duration-500 hover:scale-110 hover:bg-accent-yellow/30 animate-float-medium aspect-square" style="top: 40%; left: 30%; width: clamp(70px, 10vw, 160px); min-width: 70px;" data-emotion="人际矛盾" data-color="yellow">
+      <div class="bubble absolute rounded-full bg-accent-yellow/20 bubble-shadow cursor-pointer transition-all duration-500 hover:scale-110 hover:bg-accent-yellow/30 animate-float-medium aspect-square" style="top: 40%; left: 30%; width: clamp(70px, 14vw, 160px); min-width: 70px;" data-emotion="人际矛盾" data-color="yellow">
         <div class="w-full h-full flex items-center justify-center">
           <span class="font-light text-xs sm:text-sm md:text-base" style="color: #F3B59B;">人际矛盾</span>
         </div>
       </div>
       <!-- 情绪低落 - 淡粉 -->
-      <div class="bubble absolute rounded-full bg-accent-pink/20 bubble-shadow cursor-pointer transition-all duration-500 hover:scale-110 hover:bg-accent-pink/30 animate-float-fast aspect-square" style="top: 30%; left: 60%; width: clamp(90px, 13vw, 208px); min-width: 90px;" data-emotion="情绪低落" data-color="pink">
+      <div class="bubble absolute rounded-full bg-accent-pink/20 bubble-shadow cursor-pointer transition-all duration-500 hover:scale-110 hover:bg-accent-pink/30 animate-float-fast aspect-square" style="top: 30%; left: 60%; width: clamp(90px, 18vw, 208px); min-width: 90px;" data-emotion="情绪低落" data-color="pink">
         <div class="w-full h-full flex items-center justify-center">
           <span class="font-light text-xs sm:text-sm md:text-base" style="color: #F29C9C;">情绪低落</span>
         </div>
       </div>
       <!-- 家庭困扰 - 薄荷绿 -->
-      <div class="bubble absolute rounded-full bg-accent-green/20 bubble-shadow cursor-pointer transition-all duration-500 hover:scale-110 hover:bg-accent-green/30 animate-float-slow aspect-square" style="top: 60%; left: 20%; width: clamp(75px, 11vw, 176px); min-width: 75px;" data-emotion="家庭困扰" data-color="green">
+      <div class="bubble absolute rounded-full bg-accent-green/20 bubble-shadow cursor-pointer transition-all duration-500 hover:scale-110 hover:bg-accent-green/30 animate-float-slow aspect-square" style="top: 60%; left: 20%; width: clamp(75px, 15vw, 176px); min-width: 75px;" data-emotion="家庭困扰" data-color="green">
         <div class="w-full h-full flex items-center justify-center">
           <span class="font-light text-xs sm:text-sm md:text-base" style="color: #00B359;">家庭困扰</span>
         </div>
       </div>
       <!-- 自我认同 - 浅紫 -->
-      <div class="bubble absolute rounded-full bg-accent-purple/20 bubble-shadow cursor-pointer transition-all duration-500 hover:scale-110 hover:bg-accent-purple/30 animate-float-medium aspect-square" style="top: 50%; left: 75%; width: clamp(65px, 9vw, 144px); min-width: 65px;" data-emotion="自我认同" data-color="purple">
+      <div class="bubble absolute rounded-full bg-accent-purple/20 bubble-shadow cursor-pointer transition-all duration-500 hover:scale-110 hover:bg-accent-purple/30 animate-float-medium aspect-square" style="top: 50%; left: 75%; width: clamp(65px, 13vw, 144px); min-width: 65px;" data-emotion="自我认同" data-color="purple">
         <div class="w-full h-full flex items-center justify-center">
           <span class="font-light text-xs sm:text-sm md:text-base" style="color: #98437F;">自我认同</span>
         </div>
       </div>
       <!-- 其他 - 软橙 -->
-      <div class="bubble absolute rounded-full bg-accent-orange/20 bubble-shadow cursor-pointer transition-all duration-500 hover:scale-110 hover:bg-accent-orange/30 animate-float-medium aspect-square" style="top: 70%; left: 55%; width: clamp(60px, 8vw, 128px); min-width: 60px;" data-emotion="其他" data-color="orange">
+      <div class="bubble absolute rounded-full bg-accent-orange/20 bubble-shadow cursor-pointer transition-all duration-500 hover:scale-110 hover:bg-accent-orange/30 animate-float-medium aspect-square" style="top: 70%; left: 55%; width: clamp(60px, 12vw, 128px); min-width: 60px;" data-emotion="其他" data-color="orange">
         <div class="w-full h-full flex items-center justify-center">
           <span class="font-light text-xs sm:text-sm md:text-base" style="color: #FFB74D;">其他</span>
         </div>
