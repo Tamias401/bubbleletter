@@ -2923,9 +2923,56 @@
         // 加载预约
         const appointments = await apiRequest('/appointments?status=pending');
         updateAppointmentBubbles(appointments);
+        
+        // 加载心理课主题建议（从localStorage或后端）
+        loadTopicSuggestions();
       } catch (error) {
         console.error('加载教师端数据失败:', error);
         showFeedback('加载数据失败: ' + error.message, 'warning');
+      }
+    }
+    
+    // 加载心理课主题建议
+    async function loadTopicSuggestions() {
+      try {
+        // 先从localStorage获取
+        const savedData = localStorage.getItem('weekly_summary');
+        if (savedData) {
+          const data = JSON.parse(savedData);
+          // 检查是否过期（24小时）
+          const oneDay = 24 * 60 * 60 * 1000;
+          if (Date.now() - data.timestamp < oneDay && data.suggestions && data.suggestions.length > 0) {
+            updateTopicSuggestions(data.suggestions);
+            return;
+          }
+        }
+        
+        // 如果localStorage没有或已过期，尝试从后端获取
+        try {
+          const response = await apiRequest('/dashboard/weekly-summary', {
+            method: 'GET'
+          });
+          
+          if (response && response.suggestions && response.suggestions.length > 0) {
+            // 保存到localStorage
+            localStorage.setItem('weekly_summary', JSON.stringify({
+              summary: response.summary,
+              suggestions: response.suggestions,
+              timestamp: Date.now()
+            }));
+            
+            updateTopicSuggestions(response.suggestions);
+          }
+        } catch (apiError) {
+          // 如果后端没有数据（404），保持默认显示或显示空状态
+          if (apiError.status !== 404) {
+            console.error('获取心理课主题建议失败:', apiError);
+          }
+          // 404时不显示错误，因为可能还没有生成过报告
+        }
+      } catch (error) {
+        console.error('加载心理课主题建议失败:', error);
+        // 不显示错误提示，因为可能还没有生成过报告
       }
     }
     
