@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数据库管理系统 - 心理平台</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #FAFAFA;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 24px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, rgba(129, 212, 250, 0.3) 0%, rgba(248, 187, 208, 0.3) 100%);
+            color: #4FB3F7;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+            font-weight: 300;
+        }
+
+        .header p {
+            font-size: 14px;
+            font-weight: 300;
+            opacity: 0.8;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            padding: 20px;
+            background: #FAFAFA;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+            text-align: center;
+            transition: transform 0.2s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+        }
+
+        .stat-card h3 {
+            color: #666666;
+            font-size: 14px;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            font-weight: 400;
+        }
+
+        .stat-card .value {
+            font-size: 32px;
+            font-weight: 300;
+            color: #4FB3F7;
+        }
+
+        .tabs {
+            display: flex;
+            background: #FAFAFA;
+            border-bottom: 2px solid rgba(0,0,0,0.05);
+            overflow-x: auto;
+        }
+
+        .tab {
+            padding: 15px 25px;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+            font-size: 16px;
+            color: #666666;
+            transition: all 0.3s;
+            white-space: nowrap;
+            font-weight: 300;
+        }
+
+        .tab:hover {
+            background: rgba(129, 212, 250, 0.1);
+        }
+
+        .tab.active {
+            color: #4FB3F7;
+            border-bottom: 3px solid #4FB3F7;
+            font-weight: 400;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .search-box {
+            flex: 1;
+            min-width: 200px;
+            padding: 10px 15px;
+            border: 2px solid rgba(0,0,0,0.1);
+            border-radius: 24px;
+            font-size: 14px;
+            background: white;
+        }
+
+        .search-box:focus {
+            outline: none;
+            border-color: #4FB3F7;
+            box-shadow: 0 0 0 3px rgba(79, 179, 247, 0.1);
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 24px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+            font-weight: 400;
+        }
+
+        .btn-primary {
+            background: rgba(129, 212, 250, 0.3);
+            color: #4FB3F7;
+        }
+
+        .btn-primary:hover {
+            background: rgba(129, 212, 250, 0.4);
+            transform: scale(1.05);
+        }
+
+        .btn-danger {
+            background: rgba(248, 187, 208, 0.3);
+            color: #F29C9C;
+        }
+
+        .btn-danger:hover {
+            background: rgba(248, 187, 208, 0.4);
+            transform: scale(1.05);
+        }
+
+        .btn-success {
+            background: rgba(165, 214, 167, 0.3);
+            color: #00B359;
+        }
+
+        .btn-success:hover {
+            background: rgba(165, 214, 167, 0.4);
+            transform: scale(1.05);
+        }
+
+        .table-container {
+            overflow-x: auto;
+            border-radius: 16px;
+            border: 1px solid rgba(0,0,0,0.05);
+            background: white;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        th {
+            background: rgba(129, 212, 250, 0.15);
+            padding: 12px;
+            text-align: left;
+            font-weight: 400;
+            color: #666666;
+            border-bottom: 2px solid rgba(0,0,0,0.05);
+            position: sticky;
+            top: 0;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid rgba(0,0,0,0.03);
+            color: #666666;
+        }
+
+        tr:hover {
+            background: rgba(129, 212, 250, 0.05);
+        }
+
+        .actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .pagination button {
+            padding: 8px 15px;
+            border: 1px solid rgba(0,0,0,0.1);
+            background: white;
+            border-radius: 24px;
+            cursor: pointer;
+            color: #666666;
+        }
+
+        .pagination button:hover:not(:disabled) {
+            background: rgba(129, 212, 250, 0.1);
+            border-color: #4FB3F7;
+        }
+
+        .pagination button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(250, 250, 250, 0.9);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 24px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-header h2 {
+            color: #4FB3F7;
+            font-weight: 300;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #666666;
+            transition: all 0.3s;
+        }
+
+        .close-btn:hover {
+            color: #F29C9C;
+            transform: scale(1.1);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #666666;
+            font-weight: 400;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid rgba(0,0,0,0.1);
+            border-radius: 12px;
+            font-size: 14px;
+            font-family: inherit;
+            background: white;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #4FB3F7;
+            box-shadow: 0 0 0 3px rgba(79, 179, 247, 0.1);
+        }
+
+        .form-group textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666666;
+            font-weight: 300;
+        }
+
+        .error {
+            background: rgba(248, 187, 208, 0.2);
+            color: #F29C9C;
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(242, 156, 156, 0.3);
+        }
+
+        .success {
+            background: rgba(165, 214, 167, 0.2);
+            color: #00B359;
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(0, 179, 89, 0.3);
+        }
+
+        .empty {
+            text-align: center;
+            padding: 40px;
+            color: #666666;
+        }
+
+        .content-preview {
+            max-width: 300px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🗄️ 数据库管理系统</h1>
+            <p>心理平台数据管理</p>
+        </div>
+
+        <div class="stats" id="stats">
+            <div class="stat-card">
+                <h3>用户</h3>
+                <div class="value" id="stat-users">-</div>
+            </div>
+            <div class="stat-card">
+                <h3>分类</h3>
+                <div class="value" id="stat-categories">-</div>
+            </div>
+            <div class="stat-card">
+                <h3>问题</h3>
+                <div class="value" id="stat-questions">-</div>
+            </div>
+            <div class="stat-card">
+                <h3>回复</h3>
+                <div class="value" id="stat-replies">-</div>
+            </div>
+            <div class="stat-card">
+                <h3>预约</h3>
+                <div class="value" id="stat-appointments">-</div>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="switchTable('users')">用户</button>
+            <button class="tab" onclick="switchTable('categories')">分类</button>
+            <button class="tab" onclick="switchTable('questions')">问题</button>
+            <button class="tab" onclick="switchTable('replies')">回复</button>
+            <button class="tab" onclick="switchTable('appointments')">预约</button>
+        </div>
+
+        <div class="content">
+            <div class="toolbar">
+                <input type="text" class="search-box" id="searchInput" placeholder="搜索..." onkeyup="handleSearch()">
+                <button class="btn btn-primary" onclick="showAddModal()">+ 添加</button>
+                <button class="btn btn-success" onclick="refreshData()">🔄 刷新</button>
+            </div>
+
+            <div id="message"></div>
+            <div id="tableContainer">
+                <div class="loading">加载中...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 模态框 -->
+    <div class="modal" id="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">添加数据</h2>
+                <button class="close-btn" onclick="closeModal()">&times;</button>
+            </div>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:5002/api';
+        let currentTable = 'users';
+        let currentPage = 1;
+        let currentData = [];
+        let searchTimeout = null;
+
+        // 页面加载时初始化
+        window.onload = function() {
+            loadStats();
+            loadTableData('users');
+        };
+
+        // 加载统计信息
+        async function loadStats() {
+            try {
+                const response = await fetch(`${API_BASE}/stats`);
+                const result = await response.json();
+                if (result.success) {
+                    document.getElementById('stat-users').textContent = result.data.users;
+                    document.getElementById('stat-categories').textContent = result.data.categories;
+                    document.getElementById('stat-questions').textContent = result.data.questions;
+                    document.getElementById('stat-replies').textContent = result.data.replies;
+                    document.getElementById('stat-appointments').textContent = result.data.appointments;
+                }
+            } catch (error) {
+                console.error('加载统计信息失败:', error);
+            }
+        }
+
+        // 切换表
+        function switchTable(tableName) {
+            currentTable = tableName;
+            currentPage = 1;
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById('searchInput').value = '';
+            loadTableData(tableName);
+        }
+
+        // 加载表数据
+        async function loadTableData(tableName, page = 1, search = '') {
+            try {
+                const url = `${API_BASE}/${tableName}?page=${page}&per_page=20&search=${encodeURIComponent(search)}`;
+                const response = await fetch(url);
+                const result = await response.json();
+                
+                if (result.success) {
+                    currentData = result.data;
+                    renderTable(result.data, result.pagination);
+                } else {
+                    showMessage('加载失败: ' + result.error, 'error');
+                }
+            } catch (error) {
+                showMessage('加载失败: ' + error.message, 'error');
+                document.getElementById('tableContainer').innerHTML = '<div class="error">连接失败，请确保后端服务已启动</div>';
+            }
+        }
+
+        // 渲染表格
+        function renderTable(data, pagination) {
+            if (data.length === 0) {
+                document.getElementById('tableContainer').innerHTML = '<div class="empty">暂无数据</div>';
+                return;
+            }
+
+            let html = '<div class="table-container"><table><thead><tr>';
+            
+            // 根据表名生成表头
+            const headers = getTableHeaders(currentTable);
+            headers.forEach(h => {
+                html += `<th>${h.label}</th>`;
+            });
+            html += '<th>操作</th></tr></thead><tbody>';
+
+            // 生成数据行
+            data.forEach(item => {
+                html += '<tr>';
+                headers.forEach(h => {
+                    let value = item[h.key];
+                    if (value === null || value === undefined) value = '-';
+                    else if (typeof value === 'boolean') value = value ? '是' : '否';
+                    else if (h.key === 'content' && value.length > 50) {
+                        value = `<span class="content-preview" title="${escapeHtml(value)}">${escapeHtml(value.substring(0, 50))}...</span>`;
+                    } else {
+                        value = escapeHtml(String(value));
+                    }
+                    html += `<td>${value}</td>`;
+                });
+                html += `<td class="actions">
+                    <button class="btn btn-primary btn-sm" onclick="editItem(${item.id})">编辑</button>
+                    <button class="btn btn-danger btn-sm" onclick="deleteItem(${item.id})">删除</button>
+                </td></tr>`;
+            });
+
+            html += '</tbody></table></div>';
+
+            // 添加分页
+            if (pagination.pages > 1) {
+                html += '<div class="pagination">';
+                html += `<button ${pagination.page === 1 ? 'disabled' : ''} onclick="changePage(${pagination.page - 1})">上一页</button>`;
+                html += `<span>第 ${pagination.page} 页 / 共 ${pagination.pages} 页 (总计 ${pagination.total} 条)</span>`;
+                html += `<button ${pagination.page === pagination.pages ? 'disabled' : ''} onclick="changePage(${pagination.page + 1})">下一页</button>`;
+                html += '</div>';
+            }
+
+            document.getElementById('tableContainer').innerHTML = html;
+        }
+
+        // 获取表头配置
+        function getTableHeaders(tableName) {
+            const configs = {
+                users: [
+                    {key: 'id', label: 'ID'},
+                    {key: 'username', label: '用户名'},
+                    {key: 'role', label: '角色'},
+                    {key: 'real_name', label: '真实姓名'},
+                    {key: 'email', label: '邮箱'}
+                ],
+                categories: [
+                    {key: 'id', label: 'ID'},
+                    {key: 'name', label: '名称'},
+                    {key: 'description', label: '描述'}
+                ],
+                questions: [
+                    {key: 'id', label: 'ID'},
+                    {key: 'student_id', label: '学生ID'},
+                    {key: 'category_name', label: '分类'},
+                    {key: 'content', label: '内容'},
+                    {key: 'status', label: '状态'},
+                    {key: 'ai_reply', label: 'AI回复'},
+                    {key: 'forwarded_to_teacher', label: '已转发'}
+                ],
+                replies: [
+                    {key: 'id', label: 'ID'},
+                    {key: 'question_id', label: '问题ID'},
+                    {key: 'teacher_id', label: '教师ID'},
+                    {key: 'teacher_name', label: '教师姓名'},
+                    {key: 'content', label: '内容'}
+                ],
+                appointments: [
+                    {key: 'id', label: 'ID'},
+                    {key: 'student_id', label: '学生ID'},
+                    {key: 'real_name', label: '真实姓名'},
+                    {key: 'appointment_time', label: '预约时间'},
+                    {key: 'status', label: '状态'},
+                    {key: 'cancel_reason', label: '取消原因'}
+                ]
+            };
+            return configs[tableName] || [];
+        }
+
+        // 搜索处理
+        function handleSearch() {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(() => {
+                const search = document.getElementById('searchInput').value;
+                currentPage = 1;
+                loadTableData(currentTable, currentPage, search);
+            }, 500);
+        }
+
+        // 切换页码
+        function changePage(page) {
+            currentPage = page;
+            const search = document.getElementById('searchInput').value;
+            loadTableData(currentTable, page, search);
+        }
+
+        // 刷新数据
+        function refreshData() {
+            loadStats();
+            const search = document.getElementById('searchInput').value;
+            loadTableData(currentTable, currentPage, search);
+        }
+
+        // 显示添加模态框
+        async function showAddModal() {
+            document.getElementById('modalTitle').textContent = `添加${getTableName(currentTable)}`;
+            const form = await generateForm();
+            document.getElementById('modalBody').innerHTML = form;
+            document.getElementById('modal').classList.add('active');
+        }
+
+        // 编辑项目
+        async function editItem(id) {
+            try {
+                const response = await fetch(`${API_BASE}/${currentTable}/${id}`);
+                const result = await response.json();
+                if (result.success) {
+                    document.getElementById('modalTitle').textContent = `编辑${getTableName(currentTable)}`;
+                    const form = await generateForm(result.data);
+                    document.getElementById('modalBody').innerHTML = form;
+                    document.getElementById('modal').classList.add('active');
+                }
+            } catch (error) {
+                showMessage('加载数据失败: ' + error.message, 'error');
+            }
+        }
+
+        // 删除项目
+        async function deleteItem(id) {
+            if (!confirm('确定要删除这条记录吗？')) return;
+            
+            try {
+                const response = await fetch(`${API_BASE}/${currentTable}/${id}`, {
+                    method: 'DELETE'
+                });
+                const result = await response.json();
+                if (result.success) {
+                    showMessage('删除成功', 'success');
+                    refreshData();
+                } else {
+                    showMessage('删除失败: ' + result.error, 'error');
+                }
+            } catch (error) {
+                showMessage('删除失败: ' + error.message, 'error');
+            }
+        }
+
+        // 生成表单
+        async function generateForm(data = null) {
+            const isEdit = data !== null;
+            let form = `<form id="dataForm" onsubmit="saveData(event, ${isEdit ? data.id : 'null'})">`;
+            
+            if (currentTable === 'users') {
+                form += `
+                    <div class="form-group">
+                        <label>用户名 *</label>
+                        <input type="text" name="username" value="${data?.username || ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>密码哈希 *</label>
+                        <input type="text" name="password_hash" value="${data?.password_hash || ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>角色 *</label>
+                        <select name="role" required>
+                            <option value="student" ${data?.role === 'student' ? 'selected' : ''}>学生</option>
+                            <option value="teacher" ${data?.role === 'teacher' ? 'selected' : ''}>教师</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>真实姓名</label>
+                        <input type="text" name="real_name" value="${data?.real_name || ''}">
+                    </div>
+                    <div class="form-group">
+                        <label>邮箱</label>
+                        <input type="email" name="email" value="${data?.email || ''}">
+                    </div>
+                `;
+            } else if (currentTable === 'categories') {
+                form += `
+                    <div class="form-group">
+                        <label>名称 *</label>
+                        <input type="text" name="name" value="${data?.name || ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>描述</label>
+                        <textarea name="description">${data?.description || ''}</textarea>
+                    </div>
+                `;
+            } else if (currentTable === 'questions') {
+                const users = await fetchOptions('users');
+                const categories = await fetchOptions('categories');
+                form += `
+                    <div class="form-group">
+                        <label>学生 *</label>
+                        <select name="student_id" required>
+                            ${users.map(u => `<option value="${u.id}" ${data?.student_id == u.id ? 'selected' : ''}>${u.name}</option>`).join('')}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>分类 *</label>
+                        <select name="category_id" required>
+                            ${categories.map(c => `<option value="${c.id}" ${data?.category_id == c.id ? 'selected' : ''}>${c.name}</option>`).join('')}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>内容 *</label>
+                        <textarea name="content" required>${data?.content || ''}</textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>状态</label>
+                        <select name="status">
+                            <option value="pending" ${data?.status === 'pending' ? 'selected' : ''}>待处理</option>
+                            <option value="answered" ${data?.status === 'answered' ? 'selected' : ''}>已回复</option>
+                            <option value="closed" ${data?.status === 'closed' ? 'selected' : ''}>已关闭</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>AI回复</label>
+                        <textarea name="ai_reply">${data?.ai_reply || ''}</textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>已转发给教师</label>
+                        <select name="forwarded_to_teacher">
+                            <option value="false" ${!data?.forwarded_to_teacher ? 'selected' : ''}>否</option>
+                            <option value="true" ${data?.forwarded_to_teacher ? 'selected' : ''}>是</option>
+                        </select>
+                    </div>
+                `;
+            } else if (currentTable === 'replies') {
+                const users = await fetchOptions('users');
+                const questions = await fetchOptions('questions');
+                form += `
+                    <div class="form-group">
+                        <label>问题 *</label>
+                        <select name="question_id" required>
+                            ${questions.map(q => `<option value="${q.id}" ${data?.question_id == q.id ? 'selected' : ''}>${q.name}</option>`).join('')}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>教师 *</label>
+                        <select name="teacher_id" required>
+                            ${users.filter(u => u.name.includes('teacher')).map(u => `<option value="${u.id}" ${data?.teacher_id == u.id ? 'selected' : ''}>${u.name}</option>`).join('')}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>内容 *</label>
+                        <textarea name="content" required>${data?.content || ''}</textarea>
+                    </div>
+                `;
+            } else if (currentTable === 'appointments') {
+                const users = await fetchOptions('users');
+                const questions = await fetchOptions('questions');
+                form += `
+                    <div class="form-group">
+                        <label>学生 *</label>
+                        <select name="student_id" required>
+                            ${users.filter(u => u.name.includes('student')).map(u => `<option value="${u.id}" ${data?.student_id == u.id ? 'selected' : ''}>${u.name}</option>`).join('')}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>问题</label>
+                        <select name="question_id">
+                            <option value="">无</option>
+                            ${questions.map(q => `<option value="${q.id}" ${data?.question_id == q.id ? 'selected' : ''}>${q.name}</option>`).join('')}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>真实姓名 *</label>
+                        <input type="text" name="real_name" value="${data?.real_name || ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>预约时间 *</label>
+                        <input type="text" name="appointment_time" value="${data?.appointment_time || ''}" placeholder="如: 周一 14:00-14:30" required>
+                    </div>
+                    <div class="form-group">
+                        <label>状态</label>
+                        <select name="status">
+                            <option value="pending" ${data?.status === 'pending' ? 'selected' : ''}>待确认</option>
+                            <option value="confirmed" ${data?.status === 'confirmed' ? 'selected' : ''}>已确认</option>
+                            <option value="cancelled" ${data?.status === 'cancelled' ? 'selected' : ''}>已取消</option>
+                            <option value="completed" ${data?.status === 'completed' ? 'selected' : ''}>已完成</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>取消原因</label>
+                        <textarea name="cancel_reason">${data?.cancel_reason || ''}</textarea>
+                    </div>
+                `;
+            }
+            
+            form += `
+                <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px;">
+                    <button type="button" class="btn" onclick="closeModal()" style="background: rgba(0,0,0,0.05); color: #666666;">取消</button>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </div>
+            </form>`;
+            
+            return form;
+        }
+
+        // 获取选项数据
+        async function fetchOptions(tableName) {
+            try {
+                const response = await fetch(`${API_BASE}/options/${tableName}`);
+                const result = await response.json();
+                return result.success ? result.data : [];
+            } catch (error) {
+                return [];
+            }
+        }
+
+        // 保存数据
+        async function saveData(event, id) {
+            event.preventDefault();
+            const form = event.target;
+            const formData = new FormData(form);
+            const data = {};
+            
+            for (let [key, value] of formData.entries()) {
+                if (value === 'true') data[key] = true;
+                else if (value === 'false') data[key] = false;
+                else if (value === '') data[key] = null;
+                else data[key] = value;
+            }
+
+            try {
+                const url = id ? `${API_BASE}/${currentTable}/${id}` : `${API_BASE}/${currentTable}`;
+                const method = id ? 'PUT' : 'POST';
+                
+                const response = await fetch(url, {
+                    method: method,
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                if (result.success) {
+                    showMessage(id ? '更新成功' : '添加成功', 'success');
+                    closeModal();
+                    refreshData();
+                } else {
+                    showMessage((id ? '更新' : '添加') + '失败: ' + result.error, 'error');
+                }
+            } catch (error) {
+                showMessage('保存失败: ' + error.message, 'error');
+            }
+        }
+
+        // 关闭模态框
+        function closeModal() {
+            document.getElementById('modal').classList.remove('active');
+        }
+
+        // 显示消息
+        function showMessage(message, type) {
+            const msgDiv = document.getElementById('message');
+            msgDiv.className = type;
+            msgDiv.textContent = message;
+            setTimeout(() => {
+                msgDiv.textContent = '';
+                msgDiv.className = '';
+            }, 3000);
+        }
+
+        // 获取表名
+        function getTableName(tableName) {
+            const names = {
+                users: '用户',
+                categories: '分类',
+                questions: '问题',
+                replies: '回复',
+                appointments: '预约'
+            };
+            return names[tableName] || tableName;
+        }
+
+        // HTML转义
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // 点击模态框外部关闭
+        document.getElementById('modal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeModal();
+            }
+        });
+    </script>
+</body>
+</html>
+
+
+
+
