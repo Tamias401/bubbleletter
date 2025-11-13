@@ -333,6 +333,24 @@ const socket = io('http://localhost:5001', {
 - 进行增删改查操作
 - 查看加密内容的解密结果
 
+## 🌐 生产环境部署
+
+详细的部署指南请参考：[DEPLOYMENT.md](DEPLOYMENT.md)
+
+### 快速部署
+```bash
+# 使用部署脚本（需要先配置服务器）
+./deploy.sh [user] [server_ip] [domain]
+```
+
+### 部署要点
+1. 使用Gunicorn作为WSGI服务器
+2. 使用Nginx作为反向代理
+3. 使用Supervisor管理进程
+4. 配置SSL证书（Let's Encrypt）
+5. 设置防火墙规则
+6. 配置数据库备份
+
 ## 📄 许可证
 
 MIT License
