@@ -1386,8 +1386,11 @@
         document.getElementById('teacher-page').classList.remove('hidden');
         setTimeout(() => {
           document.getElementById('teacher-page').classList.add('opacity-100');
-              loadTeacherData();
-              showFeedback('教师登录成功！', 'success');
+          // 延迟一点确保DOM完全渲染
+          setTimeout(() => {
+            loadTeacherData();
+          }, 50);
+          showFeedback('教师登录成功！', 'success');
         }, 100);
       }, 500);
         } else {
@@ -1436,7 +1439,10 @@
                   document.getElementById('teacher-page').classList.remove('hidden');
         setTimeout(() => {
                     document.getElementById('teacher-page').classList.add('opacity-100');
-                    loadTeacherData();
+                    // 延迟一点确保DOM完全渲染
+                    setTimeout(() => {
+                      loadTeacherData();
+                    }, 50);
                     showFeedback('教师登录成功！', 'success');
         }, 100);
       }, 500);
@@ -2290,6 +2296,10 @@
       setTimeout(() => {
         document.getElementById('dashboard-page').classList.add('opacity-100');
         initCharts();
+        // 确保在打开数据看板时也加载AI生成的建议
+        setTimeout(() => {
+          loadTopicSuggestions();
+        }, 150);
       }, 100);
     });
 
@@ -2539,11 +2549,20 @@
     // 更新心理课主题建议列表
     function updateTopicSuggestions(suggestions) {
       const container = document.getElementById('topic-suggestions-list');
-      if (!container || !suggestions || suggestions.length === 0) return;
+      if (!container) {
+        console.warn('topic-suggestions-list 容器未找到');
+        return;
+      }
       
+      if (!suggestions || suggestions.length === 0) {
+        console.warn('建议列表为空，不更新');
+        return;
+      }
+      
+      console.log('更新建议列表:', suggestions);
       const colors = ['blue', 'yellow', 'pink', 'green', 'purple', 'orange'];
       container.innerHTML = suggestions.map((topic, index) => {
-        const color = colors[index] || 'blue';
+        const color = colors[index % colors.length] || 'blue';
         return `
           <div class="flex items-center gap-3 p-3 rounded-xl bg-macaron-${color}/20">
             <span class="w-8 h-8 rounded-full bg-accent-${color}/30 flex items-center justify-center" style="color: ${getMacaronTextColor(color)};">${index + 1}</span>
@@ -2551,6 +2570,7 @@
           </div>
         `;
       }).join('');
+      console.log('建议列表已更新');
     }
 
     // 显示详情窗口
@@ -2887,8 +2907,12 @@
         }
       });
         
-        // 更新心理课主题建议
-        if (stats.topic_suggestions && stats.topic_suggestions.length > 0) {
+        // 更新心理课主题建议 - 优先使用AI生成的建议
+        // 先尝试从localStorage加载AI生成的建议
+        const hasAISuggestions = await loadTopicSuggestionsForDashboard();
+        
+        // 如果没有AI生成的建议，才使用后端统计数据的建议作为后备
+        if (!hasAISuggestions && stats.topic_suggestions && stats.topic_suggestions.length > 0) {
           const suggestionsContainer = document.querySelector('#dashboard-page .space-y-3');
           if (suggestionsContainer) {
             suggestionsContainer.innerHTML = stats.topic_suggestions.map((topic, index) => {
@@ -2932,18 +2956,33 @@
       }
     }
     
-    // 加载心理课主题建议
-    async function loadTopicSuggestions() {
+    // 加载心理课主题建议（用于数据看板，返回是否有AI建议）
+    async function loadTopicSuggestionsForDashboard() {
       try {
+        // 确保DOM元素已经准备好
+        const container = document.getElementById('topic-suggestions-list');
+        if (!container) {
+          console.warn('topic-suggestions-list 元素未找到');
+          return false;
+        }
+        
         // 先从localStorage获取
         const savedData = localStorage.getItem('weekly_summary');
         if (savedData) {
-          const data = JSON.parse(savedData);
-          // 检查是否过期（24小时）
-          const oneDay = 24 * 60 * 60 * 1000;
-          if (Date.now() - data.timestamp < oneDay && data.suggestions && data.suggestions.length > 0) {
-            updateTopicSuggestions(data.suggestions);
-            return;
+          try {
+            const data = JSON.parse(savedData);
+            // 检查是否过期（24小时）
+            const oneDay = 24 * 60 * 60 * 1000;
+            const isExpired = Date.now() - data.timestamp >= oneDay;
+            
+            if (!isExpired && data.suggestions && data.suggestions.length > 0) {
+              console.log('数据看板：使用localStorage中的AI建议:', data.suggestions);
+              updateTopicSuggestions(data.suggestions);
+              return true;
+            }
+          } catch (parseError) {
+            console.error('解析localStorage数据失败:', parseError);
+            localStorage.removeItem('weekly_summary');
           }
         }
         
@@ -2954,6 +2993,7 @@
           });
           
           if (response && response.suggestions && response.suggestions.length > 0) {
+            console.log('数据看板：从后端获取到AI建议:', response.suggestions);
             // 保存到localStorage
             localStorage.setItem('weekly_summary', JSON.stringify({
               summary: response.summary,
@@ -2962,10 +3002,85 @@
             }));
             
             updateTopicSuggestions(response.suggestions);
+            return true;
+          }
+        } catch (apiError) {
+          if (apiError.status !== 404) {
+            console.error('获取心理课主题建议失败:', apiError);
+          }
+        }
+        
+        return false;
+      } catch (error) {
+        console.error('加载心理课主题建议失败:', error);
+        return false;
+      }
+    }
+    
+    // 加载心理课主题建议
+    async function loadTopicSuggestions() {
+      try {
+        // 确保DOM元素已经准备好
+        const container = document.getElementById('topic-suggestions-list');
+        if (!container) {
+          console.warn('topic-suggestions-list 元素未找到，延迟重试...');
+          setTimeout(() => loadTopicSuggestions(), 100);
+          return;
+        }
+        
+        // 先从localStorage获取
+        const savedData = localStorage.getItem('weekly_summary');
+        console.log('从localStorage读取建议数据:', savedData ? '有数据' : '无数据');
+        
+        if (savedData) {
+          try {
+            const data = JSON.parse(savedData);
+            // 检查是否过期（24小时）
+            const oneDay = 24 * 60 * 60 * 1000;
+            const isExpired = Date.now() - data.timestamp >= oneDay;
+            console.log('建议数据状态:', {
+              hasSuggestions: !!(data.suggestions && data.suggestions.length > 0),
+              isExpired: isExpired,
+              suggestions: data.suggestions
+            });
+            
+            if (!isExpired && data.suggestions && data.suggestions.length > 0) {
+              console.log('使用localStorage中的建议:', data.suggestions);
+              updateTopicSuggestions(data.suggestions);
+              return;
+            } else {
+              console.log('localStorage中的建议已过期或无效，尝试从后端获取');
+            }
+          } catch (parseError) {
+            console.error('解析localStorage数据失败:', parseError);
+            localStorage.removeItem('weekly_summary'); // 清除无效数据
+          }
+        }
+        
+        // 如果localStorage没有或已过期，尝试从后端获取
+        try {
+          const response = await apiRequest('/dashboard/weekly-summary', {
+            method: 'GET'
+          });
+          
+          if (response && response.suggestions && response.suggestions.length > 0) {
+            console.log('从后端获取到建议:', response.suggestions);
+            // 保存到localStorage
+            localStorage.setItem('weekly_summary', JSON.stringify({
+              summary: response.summary,
+              suggestions: response.suggestions,
+              timestamp: Date.now()
+            }));
+            
+            updateTopicSuggestions(response.suggestions);
+          } else {
+            console.log('后端返回的建议为空');
           }
         } catch (apiError) {
           // 如果后端没有数据（404），保持默认显示或显示空状态
-          if (apiError.status !== 404) {
+          if (apiError.status === 404) {
+            console.log('后端暂无总结报告（404），保持默认显示');
+          } else {
             console.error('获取心理课主题建议失败:', apiError);
           }
           // 404时不显示错误，因为可能还没有生成过报告
