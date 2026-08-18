@@ -1,6 +1,8 @@
 # 生产环境部署指南
 
-本文档介绍如何将泡泡日记心理平台部署到生产服务器。
+本地开发请先看仓库根目录 [README.md](../README.md)，不要用本文档替代 `start-guide/start.sh`。
+
+本文档介绍如何将本仓库部署到生产服务器。克隆后的**项目根目录**应包含 `backend/`、`frontend/`、`database/`。
 
 ## 📋 前置要求
 
@@ -70,9 +72,7 @@ FLUSH PRIVILEGES;
 cd /var/www
 sudo git clone <your-repo-url> psychological_platform
 sudo chown -R $USER:$USER psychological_platform
-
-# 方式2: 使用scp上传
-scp -r psychological_platform user@server:/var/www/
+# 目录内应能看到 backend/、frontend/、database/
 ```
 
 #### 2.2 创建Python虚拟环境
@@ -107,9 +107,8 @@ ENCRYPTION_KEY=your-encryption-key-32-chars-exactly!!
 # 服务器配置
 HOST=0.0.0.0
 PORT=5001
-
-# 生产环境标志
 FLASK_ENV=production
+MODELSCOPE_API_KEY=your-modelscope-token
 ```
 
 **重要**: 使用强随机密钥生成工具：

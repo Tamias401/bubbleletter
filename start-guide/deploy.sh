@@ -3,9 +3,9 @@
 # 生产环境部署脚本
 # 使用方法: ./deploy.sh [server_user] [server_host] [domain]
 
-set -e
+set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SERVER_USER="${1:-ubuntu}"
 SERVER_HOST="${2:-your-server-ip}"
 DOMAIN="${3:-your-domain.com}"
@@ -34,7 +34,7 @@ fi
 
 echo ""
 echo "【1/5】打包项目文件..."
-cd "$SCRIPT_DIR"
+cd "$ROOT"
 tar --exclude='.git' \
     --exclude='__pycache__' \
     --exclude='*.pyc' \
@@ -114,7 +114,7 @@ echo ""
 echo "4. 配置SSL证书："
 echo "   sudo certbot --nginx -d $DOMAIN -d www.$DOMAIN"
 echo ""
-echo "详细步骤请参考: DEPLOYMENT.md"
+echo "详细步骤请参考: start-guide/DEPLOYMENT.md"
 echo ""
 echo "=========================================="
 echo "部署脚本执行完成"

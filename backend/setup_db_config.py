@@ -19,10 +19,7 @@ def create_env_file():
     print()
     
     db_user = input("数据库用户名 [root]: ").strip() or "root"
-    db_password = input("数据库密码: ").strip()
-    if not db_password:
-        print("❌ 错误：密码不能为空")
-        return False
+    db_password = input("数据库密码（无密码请直接回车）: ").strip()
     
     db_host = input("数据库主机 [localhost]: ").strip() or "localhost"
     db_port = input("数据库端口 [3306]: ").strip() or "3306"
@@ -32,23 +29,28 @@ def create_env_file():
     # 对密码中的特殊字符进行URL编码
     from urllib.parse import quote_plus
     encoded_password = quote_plus(db_password)
-    
-    database_uri = f"mysql+pymysql://{db_user}:{encoded_password}@{db_host}:{db_port}/{db_name}?charset=utf8mb4"
+    if db_password:
+        database_uri = f"mysql+pymysql://{db_user}:{encoded_password}@{db_host}:{db_port}/{db_name}?charset=utf8mb4"
+    else:
+        database_uri = f"mysql+pymysql://{db_user}@{db_host}:{db_port}/{db_name}?charset=utf8mb4"
     
     # 生成.env文件内容
     env_content = f"""# 数据库配置
-# 自动生成，请勿手动修改（除非您知道在做什么）
 DATABASE_URI={database_uri}
 
-# JWT密钥（生产环境请使用强随机密钥）
+# JWT / Session 密钥（生产环境请换成强随机值）
 JWT_SECRET_KEY=your-secret-key-change-in-production-please-use-strong-random-key
+SECRET_KEY=your-secret-key-change-in-production-please-use-strong-random-key
 
-# 加密密钥（必须是32字符，用于加密问题和回复内容）
+# 加密密钥（必须是 32 字符，用于加密问题和回复内容）
 ENCRYPTION_KEY=your-encryption-key-32-chars!!
 
-# 服务器配置
+# 服务器配置（macOS 上请勿使用 5000，AirPlay 常占用该端口）
 HOST=0.0.0.0
-PORT=5000
+PORT=5001
+
+# AI（不填则应用仍可启动，但 AI 回复不可用）
+MODELSCOPE_API_KEY=
 """
     
     # 写入文件

@@ -57,6 +57,11 @@ CORS(app, resources={
 
 socketio = SocketIO(app, cors_allowed_origins="*", async_mode='eventlet')
 
+@app.route('/api/health', methods=['GET'])
+def health():
+    """供启动脚本探测进程是否就绪，无需登录。"""
+    return jsonify({'ok': True}), 200
+
 # 初始化加密服务
 try:
     encryption_key = app.config.get('ENCRYPTION_KEY')
@@ -286,7 +291,7 @@ def submit_question():
                 return jsonify({
                     'error': '数据库迁移未执行',
                     'detail': '请执行数据库迁移脚本添加ai_reply和forwarded_to_teacher字段',
-                    'migration_script': 'psychological_platform/database/migrate_add_new_fields_simple.sql'
+                    'migration_script': 'database/verify_and_migrate.sql'
                 }), 500
             else:
                 raise  # 其他错误继续抛出

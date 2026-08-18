@@ -18,12 +18,23 @@ class AIService:
     """AI服务类，用于生成心理辅导回复和数据总结"""
     
     def __init__(self):
-        """初始化AI客户端"""
+        """初始化AI客户端。未配置 MODELSCOPE_API_KEY 时仍可启动应用，但 AI 功能不可用。"""
+        self.api_key = os.getenv('MODELSCOPE_API_KEY', '').strip()
+        self.model = os.getenv('MODELSCOPE_MODEL', 'deepseek-ai/DeepSeek-R1-0528')
+        self.client = None
+        if not self.api_key:
+            logger.warning("未设置 MODELSCOPE_API_KEY，AI 回复与数据总结将不可用")
+            return
         self.client = OpenAI(
-            base_url='https://api-inference.modelscope.cn/v1',
-            api_key=os.getenv('MODELSCOPE_API_KEY', 'ms-eb4207b7-b200-43d9-bce2-a49c0b7b43b1')
+            base_url=os.getenv('MODELSCOPE_BASE_URL', 'https://api-inference.modelscope.cn/v1'),
+            api_key=self.api_key
         )
-        self.model = 'deepseek-ai/DeepSeek-R1-0528'
+
+    def _ensure_client(self) -> bool:
+        if self.client is None:
+            logger.warning("AI 客户端未初始化，请在 backend/.env 中设置 MODELSCOPE_API_KEY")
+            return False
+        return True
     
     def generate_ai_reply(self, emotion_type: str, student_content: str) -> Optional[str]:
         """
@@ -46,6 +57,9 @@ class AIService:
             '其他': '你是一位温暖的心理辅导老师，善于在信息不完整时也能提供支持。回复要耐心、开放，帮助学生澄清需求并给予普适的关怀建议。'
         }
         
+        if not self._ensure_client():
+            return None
+
         system_prompt = emotion_prompts.get(emotion_type, '你是一位温暖的心理辅导老师，帮助学生解决心理困扰。')
         
         user_prompt = f"""学生倾诉的内容：
@@ -108,6 +122,9 @@ class AIService:
         logger.info(f"数据类型: {data_type}")
         logger.info(f"数据内容: {data}")
         logger.info("=" * 80)
+
+        if not self._ensure_client():
+            return None
         
         try:
             if data_type == 'top_questions':
@@ -172,6 +189,9 @@ class AIService:
         logger.info(f"【本周总结报告生成请求】")
         logger.info(f"问题数量: {len(questions_data)}")
         logger.info("=" * 80)
+
+        if not self._ensure_client():
+            return None
         
         try:
             # 统计各类别问题数量

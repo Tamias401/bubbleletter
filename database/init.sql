@@ -72,6 +72,7 @@ CREATE TABLE IF NOT EXISTS appointments (
     real_name VARCHAR(50) NOT NULL,
     appointment_time VARCHAR(50) NOT NULL,  -- 预约时段，如"周一 14:00-14:30"
     status ENUM('pending', 'confirmed', 'cancelled', 'completed') DEFAULT 'pending',
+    cancel_reason TEXT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (student_id) REFERENCES users(id) ON DELETE CASCADE,

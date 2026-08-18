@@ -17,6 +17,7 @@ sdist/
 var/
 wheels/
 *.egg-info/
+.installed
 .installed_site-packages
 testoutput/
 
@@ -41,6 +42,7 @@ env/
 *.db
 *.sqlite
 *.sqlite3
+data/
 
 # Logs
 *.log
@@ -58,12 +60,8 @@ Thumbs.db
 # Conda
 .conda/
 
-# Test files
+# Test / temp
 test_*.html
 test_*.sh
-
-# Temporary files
 *.tmp
 *.bak
-*.swp
-
